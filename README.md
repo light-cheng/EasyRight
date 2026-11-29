@@ -213,7 +213,7 @@ For a direct v0.1.2 DMG download, compare its SHA-256 with the value published i
 
 ```bash
 shasum -a 256 EasyRight-v0.1.2-macOS-Universal.dmg
-# Expected: 3e776becf9c593de662e21b7b770e998995fa5f62efc566e418d2efff71fa784
+# Expected: e9287849158e7bf333a19b01ddca230043a79c9a15bc0c938149f39b13c4fc3a
 ```
 
 Manual extension registration:

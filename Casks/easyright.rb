@@ -1,6 +1,6 @@
 cask "easyright" do
   version "0.1.2"
-  sha256 "3e776becf9c593de662e21b7b770e998995fa5f62efc566e418d2efff71fa784"
+  sha256 "e9287849158e7bf333a19b01ddca230043a79c9a15bc0c938149f39b13c4fc3a"
 
   url "https://github.com/light-cheng/EasyRight/releases/download/v#{version}/EasyRight-v#{version}-macOS-Universal.dmg"
   name "EasyRight"
