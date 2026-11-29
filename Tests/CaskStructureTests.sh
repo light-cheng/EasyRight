@@ -16,8 +16,9 @@ fail() {
 [[ -f "$CASK_FILE" ]] || fail "缺少 Cask 文件: $CASK_FILE"
 
 grep -q 'cask "easyright"' "$CASK_FILE" || fail "Cask token 必须是 easyright"
-grep -q 'version "0.1.1"' "$CASK_FILE" || fail "Cask 必须使用明确版本"
-grep -q 'sha256 "1076120a750a9e98cbf6b998c911cc3a591ef9e8e52fb64da807b06fc3ac19ca"' "$CASK_FILE" || fail "Cask 必须校验稳定制品"
+grep -q 'version "0.1.2"' "$CASK_FILE" || fail "Cask 必须使用明确版本"
+grep -q 'sha256 "3e776becf9c593de662e21b7b770e998995fa5f62efc566e418d2efff71fa784"' "$CASK_FILE" || fail "Cask 必须校验稳定制品"
+grep -q 'Library/Application Support/EasyRight' "$CASK_FILE" || fail "Cask --zap 必须清理持久化配置备份目录"
 grep -q 'download/v#{version}/EasyRight-v#{version}-macOS-Universal.dmg' "$CASK_FILE" || fail "Cask URL 必须不可变"
 grep -q 'livecheck do' "$CASK_FILE" || fail "Cask 必须提供版本检查策略"
 grep -q 'app "EasyRight.app"' "$CASK_FILE" || fail "Cask 必须安装 EasyRight.app"

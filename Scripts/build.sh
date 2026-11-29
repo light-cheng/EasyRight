@@ -240,9 +240,7 @@ HOST_SOURCES="
     Sources/EasyRight/MenuBarController.swift \
     Sources/EasyRight/FinderServicesProvider.swift \
     Sources/EasyRight/FinderQuickServiceManager.swift \
-    Sources/EasyRight/Views/ContentView.swift \
     Sources/EasyRight/Views/GeneralSettingsView.swift \
-    Sources/EasyRight/Views/ActionsSettingsView.swift \
     Sources/EasyRight/Views/FinderSettingsView.swift \
     Sources/EasyRight/Views/DiagnosticsSettingsView.swift \
     Sources/EasyRight/Views/AdvancedSettingsView.swift \
@@ -374,21 +372,28 @@ echo "🎯 [Build] 目标构建架构: $TARGET_ARCHS"
 
 MODULE_CACHE_DIR="$BUILD_DIR/ModuleCache"
 mkdir -p "$MODULE_CACHE_DIR"
-COMMON_FLAGS="-Onone -parse-as-library -sdk $SDK_PATH -vfsoverlay $BUILD_DIR/overlay.yaml -module-cache-path $MODULE_CACHE_DIR -Xcc -fmodules-cache-path=$MODULE_CACHE_DIR"
+
+# 优化级：可通过 BUILD_OPTIMIZATION 显式指定（如社区发布传 -O）；
+# 未指定时，dev 默认保留 -Onone 便于调试，release / MAS 默认 -O。
+if [ -z "${BUILD_OPTIMIZATION:-}" ]; then
+    case "$DISTRIBUTION_ROUTE" in
+        website-release|mac-app-store)
+            BUILD_OPTIMIZATION="-O"
+            ;;
+        *)
+            BUILD_OPTIMIZATION="-Onone"
+            ;;
+    esac
+fi
+echo "⚡ [Build] 编译优化级别: $BUILD_OPTIMIZATION"
+
+COMMON_FLAGS="$BUILD_OPTIMIZATION -parse-as-library -sdk $SDK_PATH -vfsoverlay $BUILD_DIR/overlay.yaml -module-cache-path $MODULE_CACHE_DIR -Xcc -fmodules-cache-path=$MODULE_CACHE_DIR"
 
 # 按分发路线注入编译期常量，供 Sources/EasyRight/Core/Distribution.swift 读取
 case "$DISTRIBUTION_ROUTE" in
     website-dev)     COMMON_FLAGS="$COMMON_FLAGS -D WEBSITE_DEV" ;;
     website-release) COMMON_FLAGS="$COMMON_FLAGS -D WEBSITE_RELEASE" ;;
     mac-app-store)   COMMON_FLAGS="$COMMON_FLAGS -D MAC_APP_STORE" ;;
-esac
-
-# 优化级：dev 默认保留 -Onone，便于回放崩溃栈与排查；release / MAS 改用 -O。
-# 用 ${VAR/old/new} 替换而非追加，避免 swiftc 同时收到 -Onone 与 -O 两档。
-case "$DISTRIBUTION_ROUTE" in
-    website-release|mac-app-store)
-        COMMON_FLAGS="${COMMON_FLAGS/-Onone/-O}"
-        ;;
 esac
 
 # 6. 编译宿主主程序
@@ -413,11 +418,11 @@ QUICK_SERVICE_SOURCES="
     Sources/EasyRight/Core/FinderQuickServiceProtocol.swift
 "
 if [ "$TARGET_ARCHS" = "universal" ]; then
-    swiftc -Onone -sdk "$SDK_PATH" -vfsoverlay "$BUILD_DIR/overlay.yaml" \
+    swiftc "$BUILD_OPTIMIZATION" -sdk "$SDK_PATH" -vfsoverlay "$BUILD_DIR/overlay.yaml" \
         -module-cache-path "$MODULE_CACHE_DIR" -Xcc -fmodules-cache-path="$MODULE_CACHE_DIR" \
         -target arm64-apple-macosx13.0 $QUICK_SERVICE_SOURCES \
         -o "$BUILD_DIR/EasyRightQuickService_arm64"
-    swiftc -Onone -sdk "$SDK_PATH" -vfsoverlay "$BUILD_DIR/overlay.yaml" \
+    swiftc "$BUILD_OPTIMIZATION" -sdk "$SDK_PATH" -vfsoverlay "$BUILD_DIR/overlay.yaml" \
         -module-cache-path "$MODULE_CACHE_DIR" -Xcc -fmodules-cache-path="$MODULE_CACHE_DIR" \
         -target x86_64-apple-macosx13.0 $QUICK_SERVICE_SOURCES \
         -o "$BUILD_DIR/EasyRightQuickService_x86_64"
@@ -426,7 +431,7 @@ if [ "$TARGET_ARCHS" = "universal" ]; then
         "$BUILD_DIR/EasyRightQuickService_arm64" \
         "$BUILD_DIR/EasyRightQuickService_x86_64"
 else
-    swiftc -Onone -sdk "$SDK_PATH" -vfsoverlay "$BUILD_DIR/overlay.yaml" \
+    swiftc "$BUILD_OPTIMIZATION" -sdk "$SDK_PATH" -vfsoverlay "$BUILD_DIR/overlay.yaml" \
         -module-cache-path "$MODULE_CACHE_DIR" -Xcc -fmodules-cache-path="$MODULE_CACHE_DIR" \
         -target "${TARGET_ARCHS}-apple-macosx13.0" $QUICK_SERVICE_SOURCES \
         -o "$APP_BUNDLE/Contents/Resources/EasyRightQuickService"

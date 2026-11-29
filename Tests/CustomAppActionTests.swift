@@ -1,98 +1,98 @@
-import Foundation
+import XCTest
 import AppKit
-#if canImport(EasyRightCore)
-import EasyRightCore
-#endif
+@testable import EasyRightCore
 
-public func runCustomAppActionVerification() {
-    print("🧪 [Test] Running CustomAppAction verification suite...")
+final class CustomAppActionTests: XCTestCase {
+    private var tempDir: URL!
 
-    // 1. Target Filter Logic
-    print("  -> 1. Testing CustomAppTargetFilter logic...")
-    let filterAll = CustomAppTargetFilter.all
-    assert(filterAll.displayName == "全部文件与文件夹")
-
-    let filterDir = CustomAppTargetFilter.directoriesOnly
-    assert(filterDir.displayName == "仅文件夹")
-
-    let filterExt = CustomAppTargetFilter.extensions(["zip", "7z", "RAR"])
-    assert(filterExt.displayName.contains("zip"))
-
-    // 2. CustomAppAction Model & Codable
-    print("  -> 2. Testing CustomAppAction Model & Serialization...")
-    let testAction = CustomAppAction(
-        name: "使用 Keka 压缩/解压",
-        bundleIdentifier: "com.aone.keka",
-        appPath: "/Applications/Keka.app",
-        targetFilter: .extensions(["zip", "7z", "rar", "tar", "gz"]),
-        isEnabled: true
-    )
-
-    let encoder = JSONEncoder()
-    let decoder = JSONDecoder()
-    guard let data = try? encoder.encode(testAction),
-          let decoded = try? decoder.decode(CustomAppAction.self, from: data) else {
-        fatalError("Failed to encode/decode CustomAppAction")
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        tempDir = dir
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: dir)
+            InstalledAppRegistry.shared.overrideResolverForTesting = nil
+        }
     }
 
-    assert(decoded.id == testAction.id)
-    assert(decoded.name == testAction.name)
-    assert(decoded.bundleIdentifier == "com.aone.keka")
-    assert(decoded.targetFilter == testAction.targetFilter)
-    assert(decoded.isEnabled == true)
-    print("     ✓ CustomAppAction Model & Codable: PASSED")
+    @MainActor
+    func testCustomAppTargetFilterLocalization() {
+        let previousLanguage = AppLanguageManager.shared.language
+        defer { AppLanguageManager.shared.language = previousLanguage }
 
-    // 3. SharedStorageManager Persistence
-    print("  -> 3. Testing SharedStorageManager persistence for CustomAppActions...")
-    let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-    defer { try? FileManager.default.removeItem(at: tempDir) }
+        AppLanguageManager.shared.language = .zhHans
+        XCTAssertEqual(CustomAppTargetFilter.all.displayName, "全部文件与文件夹")
+        XCTAssertEqual(CustomAppTargetFilter.directoriesOnly.displayName, "仅文件夹")
+        XCTAssertEqual(CustomAppTargetFilter.filesOnly.displayName, "仅文件")
+        XCTAssertTrue(CustomAppTargetFilter.extensions(["zip", "7z", "RAR"]).displayName.contains("zip"))
 
-    let storage = SharedStorageManager(sharedContainerURLOverride: tempDir)
-    assert(storage.getCustomAppActions().isEmpty, "Initial custom app actions must be empty")
-
-    let success = storage.saveCustomAppActions([testAction], postNotification: false)
-    assert(success, "saveCustomAppActions must return true")
-
-    let loaded = storage.getCustomAppActions()
-    assert(loaded.count == 1, "Must load exactly 1 custom app action")
-    assert(loaded.first?.bundleIdentifier == "com.aone.keka")
-    print("     ✓ SharedStorageManager persistence: PASSED")
-
-    // 4. CustomAppOpenAction MenuAction Compliance
-    print("  -> 4. Testing CustomAppOpenAction MenuAction compliance...")
-    let menuAction = CustomAppOpenAction(customApp: testAction)
-    assert(menuAction.actionId == "easyright.action.customapp.\(testAction.id.uuidString)")
-    assert(menuAction.localizedTitle == "使用 Keka 压缩/解压")
-    assert(menuAction.category == .terminal)
-    assert(menuAction.tier == .professional)
-    assert(menuAction.associatedBundleIdentifier == "com.aone.keka")
-
-    // Availability checks with target file extension matching
-    let zipFile = URL(fileURLWithPath: "/tmp/sample_archive.zip")
-    let txtFile = URL(fileURLWithPath: "/tmp/sample_document.txt")
-
-    // Prepare temp files
-    FileManager.default.createFile(atPath: zipFile.path, contents: Data())
-    FileManager.default.createFile(atPath: txtFile.path, contents: Data())
-    defer {
-        try? FileManager.default.removeItem(at: zipFile)
-        try? FileManager.default.removeItem(at: txtFile)
+        AppLanguageManager.shared.language = .en
+        XCTAssertEqual(CustomAppTargetFilter.all.displayName, "All Files & Folders")
+        XCTAssertEqual(CustomAppTargetFilter.directoriesOnly.displayName, "Folders Only")
+        XCTAssertEqual(CustomAppTargetFilter.filesOnly.displayName, "Files Only")
     }
 
-    assert(menuAction.isAvailable(for: [zipFile]) == true, "Archive file .zip must match filter")
-    assert(menuAction.isAvailable(for: [txtFile]) == false, "Document file .txt must NOT match filter")
-    print("     ✓ CustomAppOpenAction availability & extension filtering: PASSED")
+    func testCustomAppActionCodableAndPersistence() throws {
+        let testAction = CustomAppAction(
+            name: "使用 Keka 压缩/解压",
+            bundleIdentifier: "com.aone.keka",
+            appPath: "/Applications/Keka.app",
+            targetFilter: .extensions(["zip", "7z", "rar", "tar", "gz"]),
+            isEnabled: true
+        )
 
-    // 5. Built-in 30 Actions Count Invariance
-    print("  -> 5. Verifying DefaultActionRegistry invariants...")
-    let builtinActions = DefaultActionRegistry.makeActions()
-    assert(builtinActions.count == 30, "makeActions() MUST strictly maintain exactly 30 built-in actions")
+        let data = try JSONEncoder().encode(testAction)
+        let decoded = try JSONDecoder().decode(CustomAppAction.self, from: data)
+        XCTAssertEqual(decoded.id, testAction.id)
+        XCTAssertEqual(decoded.name, testAction.name)
+        XCTAssertEqual(decoded.bundleIdentifier, "com.aone.keka")
+        XCTAssertEqual(decoded.targetFilter, testAction.targetFilter)
+        XCTAssertTrue(decoded.isEnabled)
 
-    let allActions = DefaultActionRegistry.makeAllActions(storage: storage)
-    assert(allActions.count == 31, "makeAllActions() must include 30 built-in + 1 custom action")
-    assert(allActions.contains { $0.actionId == menuAction.actionId })
-    print("     ✓ DefaultActionRegistry 30 built-in actions preserved & custom appended: PASSED")
+        let storage = SharedStorageManager(sharedContainerURLOverride: tempDir)
+        XCTAssertTrue(storage.getCustomAppActions().isEmpty)
+        XCTAssertTrue(storage.saveCustomAppActions([testAction], postNotification: false))
 
-    print("🎉 [Test] All CustomAppAction verification tests PASSED!")
+        let loaded = storage.getCustomAppActions()
+        XCTAssertEqual(loaded.count, 1)
+        XCTAssertEqual(loaded.first?.bundleIdentifier, "com.aone.keka")
+    }
+
+    func testCustomAppOpenActionFilteringAndRegistryIntegration() {
+        let testAction = CustomAppAction(
+            name: "使用 Keka 压缩/解压",
+            bundleIdentifier: "com.aone.keka",
+            appPath: "/Applications/Keka.app",
+            targetFilter: .extensions(["zip", "7z", "rar"]),
+            isEnabled: true
+        )
+
+        InstalledAppRegistry.shared.overrideResolverForTesting = { bundleId in
+            bundleId == "com.aone.keka" ? URL(fileURLWithPath: "/Applications/Keka.app") : nil
+        }
+
+        let menuAction = CustomAppOpenAction(customApp: testAction)
+        XCTAssertEqual(menuAction.actionId, "easyright.action.customapp.\(testAction.id.uuidString)")
+        XCTAssertEqual(menuAction.localizedTitle, "使用 Keka 压缩/解压")
+        XCTAssertEqual(menuAction.category, .terminal)
+        XCTAssertEqual(menuAction.tier, .professional)
+        XCTAssertEqual(menuAction.associatedBundleIdentifier, "com.aone.keka")
+
+        let zipFile = tempDir.appendingPathComponent("sample_archive.zip")
+        let txtFile = tempDir.appendingPathComponent("sample_document.txt")
+        FileManager.default.createFile(atPath: zipFile.path, contents: Data())
+        FileManager.default.createFile(atPath: txtFile.path, contents: Data())
+
+        XCTAssertTrue(menuAction.isAvailable(for: [zipFile]))
+        XCTAssertFalse(menuAction.isAvailable(for: [txtFile]))
+
+        let storage = SharedStorageManager(sharedContainerURLOverride: tempDir)
+        XCTAssertTrue(storage.saveCustomAppActions([testAction], postNotification: false))
+        XCTAssertEqual(DefaultActionRegistry.makeActions().count, 30)
+
+        let allActions = DefaultActionRegistry.makeAllActions(storage: storage)
+        XCTAssertEqual(allActions.count, 31)
+        XCTAssertTrue(allActions.contains { $0.actionId == menuAction.actionId })
+    }
 }

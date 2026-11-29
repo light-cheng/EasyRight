@@ -25,13 +25,13 @@ struct AdvancedSettingsView: View {
                     ActionRowView(action: item.action)
                 }
             } header: {
-                Text("高级动作")
+                Text(L10n.tr("高级动作", "Advanced Actions"))
             } footer: {
-                Text("高级动作默认关闭，可能永久删除文件或改变系统状态；启用后仍会在执行前确认。")
+                Text(L10n.tr("高级动作默认关闭，可能永久删除文件或改变系统状态；启用后仍会在执行前确认。", "Advanced actions are off by default and may permanently delete files or alter system state; they still ask for confirmation before running."))
             }
             .id(refreshID)
 
-            Section("外部工具") {
+            Section(L10n.tr("外部工具", "External Tools")) {
                 ExternalToolsManagerView()
             }
 
@@ -40,12 +40,12 @@ struct AdvancedSettingsView: View {
                     Button {
                         pendingReset = .actions
                     } label: {
-                        Label("恢复", systemImage: "arrow.counterclockwise")
+                        Label(L10n.tr("恢复", "Reset"), systemImage: "arrow.counterclockwise")
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("恢复动作默认状态")
-                        Text("重置普通与高级动作开关，并切回精简档案。")
+                        Text(L10n.tr("恢复动作默认状态", "Reset Action Defaults"))
+                        Text(L10n.tr("重置普通与高级动作开关，并切回精简档案。", "Reset standard and advanced action switches and revert to the Essential profile."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -55,20 +55,20 @@ struct AdvancedSettingsView: View {
                     Button(role: .destructive) {
                         pendingReset = .all
                     } label: {
-                        Label("全部恢复", systemImage: "trash")
+                        Label(L10n.tr("全部恢复", "Reset All"), systemImage: "trash")
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("恢复全部默认设置")
-                        Text("同时重置收藏、菜单布局、Finder 范围、提示、调试日志与静默启动。")
+                        Text(L10n.tr("恢复全部默认设置", "Reset All Defaults"))
+                        Text(L10n.tr("同时重置收藏、菜单布局、Finder 范围、提示、调试日志与静默启动。", "Also reset favorites, menu layout, Finder scope, HUD, debug logging, and silent launch."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
             } header: {
-                Text("恢复")
+                Text(L10n.tr("恢复", "Reset"))
             } footer: {
-                Text("恢复操作不会卸载外部工具，也不会修改登录项状态。")
+                Text(L10n.tr("恢复操作不会卸载外部工具，也不会修改登录项状态。", "Resetting does not uninstall external tools or change Login Item settings."))
             }
         }
         .formStyle(.grouped)
@@ -86,7 +86,7 @@ struct AdvancedSettingsView: View {
                     self.pendingReset = nil
                 }
             }
-            Button("取消", role: .cancel) {
+            Button(L10n.tr("取消", "Cancel"), role: .cancel) {
                 pendingReset = nil
             }
         } message: {
@@ -95,22 +95,24 @@ struct AdvancedSettingsView: View {
     }
 
     private var resetDialogTitle: String {
-        pendingReset == .all ? "恢复全部默认设置？" : "恢复动作默认状态？"
+        pendingReset == .all
+            ? L10n.tr("恢复全部默认设置？", "Reset All Defaults?")
+            : L10n.tr("恢复动作默认状态？", "Reset Action Defaults?")
     }
 
     private var resetDialogMessage: String {
         switch pendingReset {
         case .actions:
-            return "普通与高级动作的自定义开关会被清除，并恢复为精简档案；收藏和其他设置不变。"
+            return L10n.tr("普通与高级动作的自定义开关会被清除，并恢复为精简档案；收藏和其他设置不变。", "Custom switches for standard and advanced actions will be cleared and restored to Essential; favorites and other preferences remain unchanged.")
         case .all:
-            return "普通与高级动作、收藏、菜单布局、Finder 范围、提示、调试日志和静默启动都会恢复默认。此操作不可撤销。"
+            return L10n.tr("普通与高级动作、收藏、菜单布局、Finder 范围、提示、调试日志和静默启动都会恢复默认。此操作不可撤销。", "Actions, favorites, menu layout, Finder scope, HUD, debug logging, and silent launch will all be reset to defaults. This cannot be undone.")
         case .none:
             return ""
         }
     }
 
     private func resetConfirmationTitle(_ kind: ResetKind) -> String {
-        kind == .all ? "确认全部恢复" : "确认恢复动作"
+        kind == .all ? L10n.tr("确认全部恢复", "Confirm Reset All") : L10n.tr("确认恢复动作", "Confirm Reset Actions")
     }
 
     private func performReset(_ kind: ResetKind) {
@@ -183,8 +185,8 @@ struct ExternalToolsManagerView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(brewPath == nil ? "未检测到 Homebrew" : "Homebrew 已就绪")
-                    Text(inventoryError ?? brewPath ?? "安装 Homebrew 后可管理可选工具。")
+                    Text(brewPath == nil ? L10n.tr("未检测到 Homebrew", "Homebrew Not Detected") : L10n.tr("Homebrew 已就绪", "Homebrew Ready"))
+                    Text(inventoryError ?? brewPath ?? L10n.tr("安装 Homebrew 后可管理可选工具。", "Install Homebrew to manage optional tools."))
                         .font(.caption)
                         .foregroundStyle(inventoryError == nil ? Color.secondary : Color.orange)
                         .lineLimit(1)
@@ -200,7 +202,7 @@ struct ExternalToolsManagerView: View {
                         Label("Homebrew", systemImage: "safari")
                     }
                     Button(action: copyHomebrewInstallCommand) {
-                        Label("复制命令", systemImage: "doc.on.doc")
+                        Label(L10n.tr("复制命令", "Copy Command"), systemImage: "doc.on.doc")
                     }
                 } else {
                     Button(action: refresh) {
@@ -208,7 +210,7 @@ struct ExternalToolsManagerView: View {
                             ProgressView()
                                 .controlSize(.small)
                         } else {
-                            Label("重新检测", systemImage: "arrow.clockwise")
+                            Label(L10n.tr("重新检测", "Refresh"), systemImage: "arrow.clockwise")
                         }
                     }
                     .disabled(isRefreshing || runningTool != nil)
@@ -261,12 +263,12 @@ struct ExternalToolsManagerView: View {
                 .disabled(brewPath == nil || isRefreshing || runningTool != nil)
                 .accessibilityLabel("\(operation.title) \(tool.displayName)")
             } else {
-                Button("打开") {
+                Button(L10n.tr("打开", "Open")) {
                     openInstalledTool(tool)
                 }
                 .frame(minWidth: 52)
                 .disabled(isRefreshing || runningTool != nil)
-                .accessibilityLabel("打开 \(tool.displayName)")
+                .accessibilityLabel("\(L10n.tr("打开", "Open")) \(tool.displayName)")
             }
         }
         .padding(.vertical, 2)
@@ -396,10 +398,10 @@ struct ExternalToolsManagerView: View {
 
     private func stateTitle(_ state: ExternalToolInstallationState) -> String {
         switch state {
-        case .notInstalled: return "未安装"
-        case .installedOutsideHomebrew: return "独立安装"
+        case .notInstalled: return L10n.tr("未安装", "Not Installed")
+        case .installedOutsideHomebrew: return L10n.tr("独立安装", "Standalone")
         case .managedByHomebrew: return "Homebrew"
-        case .managedByHomebrewMissingApp: return "待修复"
+        case .managedByHomebrewMissingApp: return L10n.tr("待修复", "Needs Repair")
         }
     }
 

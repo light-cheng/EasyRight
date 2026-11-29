@@ -92,6 +92,7 @@ jobs:
       - name: Build Ad-hoc community release
         env:
           DISTRIBUTION_ROUTE: website-dev
+          BUILD_OPTIMIZATION: -O
         run: ./Scripts/build.sh
 
       - name: Verify community signature, architectures and metadata

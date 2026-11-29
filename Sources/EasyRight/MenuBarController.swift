@@ -6,7 +6,7 @@ import Foundation
 public final class MenuBarController: NSObject, NSMenuDelegate {
     
     public private(set) var statusItem: NSStatusItem?
-    private let statusMenu = NSMenu(title: "开源EasyRight")
+    private let statusMenu = NSMenu(title: "EasyRight")
     private let onOpenSettings: () -> Void
     
     // Cached snapshot to avoid blocking main thread on rapid menu opens
@@ -20,10 +20,10 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         "easyright.action.newfile.docx",
         "easyright.action.newfile.md",
         "easyright.action.filemanage.cut",
-        "easyright.action.filemanage.copypath",
-        "easyright.action.terminal.default",
-        "easyright.action.utility.hiddenfiles",
-        "easyright.action.utility.qrcode"
+        "easyright.action.filemanage.copyPath",
+        "easyright.action.terminal.terminal",
+        "easyright.action.utility.toggleHiddenFiles",
+        "easyright.action.utility.textToQRCode"
     ]
     
     public init(onOpenSettings: @escaping () -> Void) {
@@ -39,7 +39,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         // Use adaptive monochrome SF Symbol
         let symbolNames = ["cursorarrow.rays", "contextualmenu", "line.3.horizontal"]
         for name in symbolNames {
-            if let image = NSImage(systemSymbolName: name, accessibilityDescription: "开源EasyRight") {
+            if let image = NSImage(systemSymbolName: name, accessibilityDescription: "EasyRight") {
                 image.isTemplate = true
                 button.image = image
                 break
@@ -48,9 +48,9 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         
         // Defensive fallback to prevent 0-width collapse
         if button.image == nil {
-            button.title = "右"
+            button.title = "ER"
         }
-        button.toolTip = "开源EasyRight (EasyRight)"
+        button.toolTip = "EasyRight"
         
         statusMenu.delegate = self
         rebuildMenu(statusMenu)
@@ -87,13 +87,15 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         switch snapshot.healthLevel {
         case .healthy:
             let count = snapshot.observedPathCount
-            headerTitle = count > 0 ? "🟢 访达扩展：正常运行 (\(count)个路径)" : "🟢 访达扩展：正常运行"
+            headerTitle = count > 0
+                ? L10n.tr("🟢 访达扩展：正常运行 (\(count)个路径)", "🟢 Finder Extension: Healthy (\(count) paths)")
+                : L10n.tr("🟢 访达扩展：正常运行", "🟢 Finder Extension: Healthy")
             headerImageName = "checkmark.circle.fill"
         case .warning:
-            headerTitle = "🟡 访达扩展：需要关注 (Warning)"
+            headerTitle = L10n.tr("🟡 访达扩展：需要关注", "🟡 Finder Extension: Needs Attention")
             headerImageName = "exclamationmark.triangle.fill"
         case .critical:
-            headerTitle = "🔴 访达扩展：未启用或异常 (Disabled)"
+            headerTitle = L10n.tr("🔴 访达扩展：未启用或异常", "🔴 Finder Extension: Disabled or Unavailable")
             headerImageName = "xmark.octagon.fill"
         }
         
@@ -103,11 +105,15 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
             img.isTemplate = false
             headerItem.image = img
         }
-        headerItem.toolTip = "点击打开系统诊断与偏好设置"
+        headerItem.toolTip = L10n.tr("点击打开系统诊断与偏好设置", "Click to open Diagnostics & Preferences")
         menu.addItem(headerItem)
         
         if snapshot.healthLevel != .healthy {
-            let repairItem = NSMenuItem(title: "   ↳ 查看诊断与一键修复…", action: #selector(handleStatusHeaderClicked), keyEquivalent: "")
+            let repairItem = NSMenuItem(
+                title: L10n.tr("   ↳ 查看诊断与一键修复…", "   ↳ Open Diagnostics & Repair…"),
+                action: #selector(handleStatusHeaderClicked),
+                keyEquivalent: ""
+            )
             repairItem.target = self
             menu.addItem(repairItem)
         }
@@ -121,9 +127,9 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         // Section title
         let sectionHeaderItem: NSMenuItem
         if #available(macOS 14.0, *) {
-            sectionHeaderItem = NSMenuItem.sectionHeader(title: "常用功能快捷开关")
+            sectionHeaderItem = NSMenuItem.sectionHeader(title: L10n.tr("常用功能快捷开关", "Quick Action Toggles"))
         } else {
-            sectionHeaderItem = NSMenuItem(title: "—— 常用功能快捷开关 ——", action: nil, keyEquivalent: "")
+            sectionHeaderItem = NSMenuItem(title: L10n.tr("—— 常用功能快捷开关 ——", "— Quick Action Toggles —"), action: nil, keyEquivalent: "")
             sectionHeaderItem.isEnabled = false
         }
         menu.addItem(sectionHeaderItem)
@@ -148,7 +154,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         }
         
         // Submenu: All Actions by Category
-        let moreActionsMenu = NSMenu(title: "更多动作开关")
+        let moreActionsMenu = NSMenu(title: L10n.tr("更多动作开关", "More Action Toggles"))
         for category in ActionCategory.allCases {
             let categoryActions = allActions.filter { $0.category == category }
             guard !categoryActions.isEmpty else { continue }
@@ -176,7 +182,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
             moreActionsMenu.addItem(categoryItem)
         }
         
-        let moreActionsItem = NSMenuItem(title: "全部动作开关…", action: nil, keyEquivalent: "")
+        let moreActionsItem = NSMenuItem(title: L10n.tr("全部动作开关…", "All Actions…"), action: nil, keyEquivalent: "")
         moreActionsItem.submenu = moreActionsMenu
         menu.addItem(moreActionsItem)
         
@@ -184,12 +190,12 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         
         // 3. Restart Finder
         let restartFinderItem = NSMenuItem(
-            title: "重启访达 (Restart Finder)",
+            title: L10n.tr("重启访达 (Restart Finder)", "Restart Finder"),
             action: #selector(handleRestartFinderClicked),
             keyEquivalent: ""
         )
         restartFinderItem.target = self
-        if let restartImg = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: "重启访达") {
+        if let restartImg = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: L10n.tr("重启访达", "Restart Finder")) {
             restartImg.isTemplate = true
             restartFinderItem.image = restartImg
         }
@@ -199,24 +205,24 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         
         // 4. Preferences / Studio Window
         let settingsItem = NSMenuItem(
-            title: "偏好设置…",
+            title: L10n.tr("偏好设置…", "Preferences…"),
             action: #selector(handleOpenSettingsClicked),
             keyEquivalent: ","
         )
         settingsItem.target = self
-        if let settingsImg = NSImage(systemSymbolName: "gearshape", accessibilityDescription: "偏好设置") {
+        if let settingsImg = NSImage(systemSymbolName: "gearshape", accessibilityDescription: L10n.tr("偏好设置", "Preferences")) {
             settingsImg.isTemplate = true
             settingsItem.image = settingsImg
         }
         menu.addItem(settingsItem)
 
         let onboardingItem = NSMenuItem(
-            title: "重新运行新手引导…",
+            title: L10n.tr("重新运行新手引导…", "Rerun Onboarding…"),
             action: #selector(handleRerunOnboardingClicked),
             keyEquivalent: ""
         )
         onboardingItem.target = self
-        if let onboardingImg = NSImage(systemSymbolName: "sparkles", accessibilityDescription: "重新运行新手引导") {
+        if let onboardingImg = NSImage(systemSymbolName: "sparkles", accessibilityDescription: L10n.tr("重新运行新手引导", "Rerun Onboarding")) {
             onboardingImg.isTemplate = true
             onboardingItem.image = onboardingImg
         }
@@ -224,7 +230,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         
         // 5. Silent Launch
         let silentLaunchItem = NSMenuItem(
-            title: "静默启动",
+            title: L10n.tr("静默启动", "Silent Launch"),
             action: #selector(handleToggleSilentLaunch(_:)),
             keyEquivalent: ""
         )
@@ -234,7 +240,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         
         // 6. About
         let aboutItem = NSMenuItem(
-            title: "关于EasyRight",
+            title: L10n.tr("关于 EasyRight", "About EasyRight"),
             action: #selector(handleShowAboutDialog),
             keyEquivalent: ""
         )
@@ -245,7 +251,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         
         // 7. Quit
         let quitItem = NSMenuItem(
-            title: "退出EasyRight",
+            title: L10n.tr("退出 EasyRight", "Quit EasyRight"),
             action: #selector(handleQuitClicked),
             keyEquivalent: "q"
         )
@@ -354,17 +360,25 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
     
     @objc private func handleShowAboutDialog() {
         let alert = NSAlert()
-        alert.messageText = "关于EasyRight"
+        alert.messageText = L10n.tr("关于 EasyRight", "About EasyRight")
         
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
-        alert.informativeText = """
-        开源EasyRight (EasyRight)
-        版本: v\(version)
-        
-        一款免费开源的 macOS 右键菜单增强工具。
-        """
+        alert.informativeText = L10n.tr(
+            """
+            EasyRight
+            版本: v\(version)
+
+            一款免费开源的 macOS 右键菜单增强工具。
+            """,
+            """
+            EasyRight
+            Version: v\(version)
+
+            A free, open-source Finder context-menu assistant for macOS.
+            """
+        )
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "确定")
+        alert.addButton(withTitle: L10n.tr("确定", "OK"))
         
         alert.window.level = .modalPanel
         alert.window.orderFrontRegardless()

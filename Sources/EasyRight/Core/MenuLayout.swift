@@ -12,8 +12,8 @@ public enum MenuLayoutMode: String, Codable, CaseIterable, Equatable, Identifiab
 
     public var localizedName: String {
         switch self {
-        case .flat: return "直接显示"
-        case .grouped: return "分类显示"
+        case .flat: return L10n.tr("直接显示", "Flat Menu")
+        case .grouped: return L10n.tr("分类显示", "Grouped Submenus")
         }
     }
 }
@@ -226,7 +226,7 @@ public enum FinderMenuLayoutBuilder {
 
     /// 解析 `[MenuCanvasItem]` 序列并构建原生 `NSMenu` 菜单。
     public static func buildNSMenu(
-        title: String = "开源EasyRight",
+        title: String = "EasyRight",
         canvasItems: [MenuCanvasItem]?,
         actions: [MenuAction],
         mode: MenuLayoutMode = .flat,
@@ -284,7 +284,7 @@ public enum FinderMenuLayoutBuilder {
             .sortedForMenu()
             .map(\.actionId)
         if !favoriteIds.isEmpty {
-            sections.append(.submenu(title: "常用", actionIds: favoriteIds))
+            sections.append(.submenu(title: L10n.tr("常用", "Favorites"), actionIds: favoriteIds))
         }
 
         for category in ActionCategory.allCases {

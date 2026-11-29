@@ -29,8 +29,8 @@ public enum StudioSection: String, CaseIterable, Identifiable {
     }
 }
 
-/// Convenience alias mapping GeneralSettingsView to OverviewSettingsView
-typealias GeneralSettingsView = OverviewSettingsView
+/// Convenience alias mapping GeneralSettingsView to PreferencesHubView
+typealias GeneralSettingsView = PreferencesHubView
 
 /// The primary Studio window shell for EasyRight, implementing Raycast-style
 /// acrylic vibrancy, a compact unified top toolbar, and dynamic section switching.
@@ -143,7 +143,13 @@ public struct MainWindowView: View {
             PresetSelectionSheet(coordinator: coordinator, isPresented: $showPresetSheet)
         }
         .onAppear {
-            if !hasCompletedOnboarding {
+            if SharedStorageManager.shared.hasCompletedOnboarding {
+                if !hasCompletedOnboarding {
+                    hasCompletedOnboarding = true
+                }
+            } else if hasCompletedOnboarding {
+                SharedStorageManager.shared.hasCompletedOnboarding = true
+            } else {
                 showOnboardingSheet = true
             }
         }
@@ -367,7 +373,7 @@ public struct CanvasMainView: View {
                         HStack(spacing: 4) {
                             Image(systemName: "macwindow")
                                 .font(.system(size: 10))
-                            Text("1:1 预览")
+                            Text(L10n.tr("1:1 预览", "1:1 Preview"))
                                 .font(DesignTokens.Typography.captionMedium)
                                 .lineLimit(1)
                                 .fixedSize()
@@ -390,7 +396,7 @@ public struct CanvasMainView: View {
                         HStack(spacing: 4) {
                             Image(systemName: "slider.horizontal.3")
                                 .font(.system(size: 10))
-                            Text("动作详情")
+                            Text(L10n.tr("动作详情", "Inspector"))
                                 .font(DesignTokens.Typography.captionMedium)
                                 .lineLimit(1)
                                 .fixedSize()
@@ -423,7 +429,7 @@ public struct CanvasMainView: View {
                             .padding(4)
                     }
                     .buttonStyle(.plain)
-                    .help("收起右侧面板")
+                    .help(L10n.tr("收起右侧面板", "Collapse Right Panel"))
                 }
                 .padding(.horizontal, DesignTokens.Spacing.sm)
                 .padding(.vertical, 4)

@@ -94,12 +94,12 @@ flowchart LR
 
 ### GitHub Release
 
-The code, GitHub Release, and Homebrew Cask are all at the **v0.1.0 community build**:
+The code, GitHub Release, and Homebrew Cask are all at the **v0.1.2 community build**:
 
 | Format | Current downloadable artifact |
 | --- | --- |
-| DMG | [EasyRight-v0.1.0-macOS-Universal.dmg](https://github.com/light-cheng/EasyRight/releases/download/v0.1.0/EasyRight-v0.1.0-macOS-Universal.dmg) |
-| ZIP | [EasyRight-v0.1.0-macOS-Universal.zip](https://github.com/light-cheng/EasyRight/releases/download/v0.1.0/EasyRight-v0.1.0-macOS-Universal.zip) |
+| DMG | [EasyRight-v0.1.2-macOS-Universal.dmg](https://github.com/light-cheng/EasyRight/releases/download/v0.1.2/EasyRight-v0.1.2-macOS-Universal.dmg) |
+| ZIP | [EasyRight-v0.1.2-macOS-Universal.zip](https://github.com/light-cheng/EasyRight/releases/download/v0.1.2/EasyRight-v0.1.2-macOS-Universal.zip) |
 
 See [GitHub Releases](https://github.com/light-cheng/EasyRight/releases) for all versions.
 
@@ -138,7 +138,7 @@ brew install --cask light-cheng/easyright/easyright
 > brew install --cask light-cheng/easyright/easyright
 > ```
 
-The current Cask is pinned to an immutable v0.1.0 URL with a real SHA-256. `brew upgrade` advances only after this repository updates the Cask version and checksum; it does not bypass version metadata by following a mutable Latest file.
+The current Cask is pinned to an immutable v0.1.2 URL with a real SHA-256. `brew upgrade` advances only after this repository updates the Cask version and checksum; it does not bypass version metadata by following a mutable Latest file.
 
 Starting with Homebrew 6.0, third-party taps require explicit trust. The fully qualified name above trusts only the `easyright` Cask, not the entire tap, and is the recommended command across old and new Homebrew versions. If a previous short-name install reported an `untrusted tap`, run:
 
@@ -153,7 +153,7 @@ brew install --cask light-cheng/easyright/easyright
 > Homebrew verifies the download SHA-256 and installs the app, but it cannot add a Developer ID signature or Apple notarization. The first launch may still require manual approval in Privacy & Security. Using `--no-quarantine` to bypass that user confirmation is not recommended.
 
 > [!IMPORTANT]
-> The current v0.1.0 community build is Ad-hoc signed and not notarized by Apple. After a Homebrew install on a new Mac, macOS may still block the first launch. First try Control-clicking the app and choosing Open, or use System Settings -> Privacy & Security -> Open Anyway. If the app is confirmed to come from this repository and macOS still blocks it, run:
+> The current v0.1.2 community build is Ad-hoc signed and not notarized by Apple. After a Homebrew install on a new Mac, macOS may still block the first launch. First try Control-clicking the app and choosing Open, or use System Settings -> Privacy & Security -> Open Anyway. If the app is confirmed to come from this repository and macOS still blocks it, run:
 
 ```bash
 sudo /usr/bin/xattr -dr com.apple.quarantine "/Applications/EasyRight.app"
@@ -168,7 +168,7 @@ brew upgrade --cask light-cheng/easyright/easyright
 ```
 
 > [!NOTE]
-> If an upgrade from v1.2.0 reports `pluginkit -r com.easyright.app.extension`, the failure comes from the uninstall script stored by the old Cask, not from v0.1.0 verification. Run this one-time migration: the first command removes only EasyRight's stale Homebrew receipt, and the second overwrites the app with the verified v0.1.0 DMG.
+> If an upgrade from v1.2.0 reports `pluginkit -r com.easyright.app.extension`, the failure comes from the uninstall script stored by the old Cask, not from v0.1.2 verification. Run this one-time migration: the first command removes only EasyRight's stale Homebrew receipt, and the second overwrites the app with the verified v0.1.2 DMG.
 >
 > ```bash
 > rm -rf "$(brew --caskroom)/easyright"
@@ -204,16 +204,16 @@ brew install --cask light-cheng/easyright/easyright
 1. For a DMG, drag `EasyRight.app` into `/Applications`. For a ZIP, extract it and move it there manually. Homebrew performs this step automatically.
 2. Control-click the app in Finder, choose Open, and confirm again. If macOS still blocks it, open System Settings -> Privacy & Security and choose Open Anyway near the bottom of the page.
 3. Use the precise `xattr` command in the FAQ only when the artifact is confirmed to come from this repository and the system UI cannot approve it. Never disable Gatekeeper globally.
-4. Open the app, then register and enable the extension on the Finder page; open System Settings if needed.
+4. Open the app, then register and enable the extension on **Preferences -> Finder & Scope**; open System Settings if needed.
 5. Keep Watch Scope set to Everywhere, or choose Custom Directories and add folders.
 6. Grant Full Disk Access only when protected-location operations require it.
-7. Choose an action profile, favorites, and menu layout on the Actions page.
+7. Choose an action profile, favorites, and menu layout on the **Action Canvas** page.
 
-For a direct v0.1.0 DMG download, compare its SHA-256 with the value published in the Cask:
+For a direct v0.1.2 DMG download, compare its SHA-256 with the value published in the Cask:
 
 ```bash
-shasum -a 256 EasyRight-v0.1.0-macOS-Universal.dmg
-# Expected: 9230f3db5684f537a00c15141e6dac746092ea4fef59e2ab37538d64dba46e37
+shasum -a 256 EasyRight-v0.1.2-macOS-Universal.dmg
+# Expected: 3e776becf9c593de662e21b7b770e998995fa5f62efc566e418d2efff71fa784
 ```
 
 Manual extension registration:
@@ -279,7 +279,7 @@ Missing paid credentials do not block an explicitly labeled community release, b
 
 ## External Tools
 
-Advanced -> External Tools checks these Homebrew locations:
+Preferences -> Advanced & Tools -> External Tools checks these Homebrew locations:
 
 ```text
 /opt/homebrew/bin/brew
@@ -316,11 +316,11 @@ subsystem == "com.easyright.app"
 
 ### Full Disk Access is granted, but the app still reports it as unavailable
 
-Return to the Finder page and click Recheck. If the state remains stale, use Relaunch App and Restart Finder. TCC state can require the relevant processes to restart before they observe a newly granted permission.
+Return to Preferences -> Finder & Scope and click Recheck. If the state remains stale, use Relaunch App and Restart Finder. TCC state can require the relevant processes to restart before they observe a newly granted permission.
 
 ### The context menu is missing in other folders
 
-On the Finder page, verify that the extension is enabled and Watch Scope is Everywhere. The Diagnostics page should show a recent heartbeat with at least one observed entry. Menu visibility and Full Disk Access are separate states.
+On Preferences -> Finder & Scope, verify that the extension is enabled and Watch Scope is Everywhere. The Diagnostics page should show a recent heartbeat with at least one observed entry. Menu visibility and Full Disk Access are separate states.
 
 If Desktop or Documents is managed by iCloud Drive / File Provider, macOS may suppress third-party FinderSync actions in that domain; other FinderSync tools disappear from the same menu as well. EasyRight therefore provides two fallback levels under Services:
 
@@ -356,9 +356,8 @@ open "/Applications/EasyRight.app"
 ## Documentation
 
 - [Changelog](CHANGELOG.md)
-- [Mac App Store architecture migration](docs/distribution/mac-app-store-architecture.md)
-- [v1.2 design](docs/superpowers/specs/2026-07-10-v1.2-native-experience-reliability-design.md)
-- [v1.2 implementation plan](docs/superpowers/plans/2026-07-10-v1.2-native-experience-reliability.md)
+- [AI Agent & Contributor Guide](AGENTS.md)
+- [v0.1.2 Release Notes (中文)](docs/releases/v0.1.2-zh.md)
 
 ## Acknowledgements
 

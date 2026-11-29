@@ -159,10 +159,13 @@ public final class SharedStorageManager: @unchecked Sendable {
         return NSHomeDirectory()
     }
     
+    public static func isExtensionBundleIdentifier(_ bundleIdentifier: String) -> Bool {
+        bundleIdentifier.lowercased().contains("extension")
+    }
+
     /// 获取当前进程是否是在 Extension (FinderSync) 沙盒进程中运行
     public var isRunningInExtension: Bool {
-        let bid = Bundle.main.bundleIdentifier ?? ""
-        return bid.contains("Extension")
+        Self.isExtensionBundleIdentifier(Bundle.main.bundleIdentifier ?? "")
     }
     
     /// 核心共享容器目录定位器。
@@ -363,6 +366,10 @@ public final class SharedStorageManager: @unchecked Sendable {
                 }
 
                 AppLog.info("配置自愈还原完成，正在广播配置更新通知", category: .storage)
+
+                if self === SharedStorageManager.shared {
+                    AppLanguageManager.invalidateLanguageCache()
+                }
 
                 DistributedNotificationCenter.default().postNotificationName(
                     Notification.Name("com.easyright.app.configChanged"),
@@ -1005,7 +1012,7 @@ public final class SharedStorageManager: @unchecked Sendable {
 
     @discardableResult
     public func setString(_ value: String, forKey key: String) -> Bool {
-        mutateConfig(
+        let saved = mutateConfig(
             update: { config, _ in
                 config[key] = value
             },
@@ -1013,6 +1020,10 @@ public final class SharedStorageManager: @unchecked Sendable {
                 defaults.set(value, forKey: key)
             }
         )
+        if saved, self === SharedStorageManager.shared, key == Keys.appLanguage {
+            AppLanguageManager.invalidateLanguageCache()
+        }
+        return saved
     }
 
     @discardableResult
@@ -1262,11 +1273,17 @@ public final class SharedStorageManager: @unchecked Sendable {
     public func removeValue(forKey key: String) -> Bool {
         if key == Keys.canvasItems {
             try? FileManager.default.removeItem(at: actionConfigURL)
+            if !isRunningInExtension {
+                try? FileManager.default.removeItem(at: durableBackupDirectoryURL.appendingPathComponent("action_config.json"))
+            }
         }
         if key == Keys.customAppActions {
             try? FileManager.default.removeItem(at: customAppActionsURL)
+            if !isRunningInExtension {
+                try? FileManager.default.removeItem(at: durableBackupDirectoryURL.appendingPathComponent("custom_app_actions.json"))
+            }
         }
-        return mutateConfig(
+        let removed = mutateConfig(
             update: { config, _ in
                 config.removeValue(forKey: key)
             },
@@ -1274,6 +1291,10 @@ public final class SharedStorageManager: @unchecked Sendable {
                 defaults.removeObject(forKey: key)
             }
         )
+        if removed, self === SharedStorageManager.shared, key == Keys.appLanguage {
+            AppLanguageManager.invalidateLanguageCache()
+        }
+        return removed
     }
 
     /// 用户是否已完成首次运行新手引导流程

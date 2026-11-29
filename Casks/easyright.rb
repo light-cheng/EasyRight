@@ -1,6 +1,6 @@
 cask "easyright" do
-  version "0.1.1"
-  sha256 "1076120a750a9e98cbf6b998c911cc3a591ef9e8e52fb64da807b06fc3ac19ca"
+  version "0.1.2"
+  sha256 "3e776becf9c593de662e21b7b770e998995fa5f62efc566e418d2efff71fa784"
 
   url "https://github.com/light-cheng/EasyRight/releases/download/v#{version}/EasyRight-v#{version}-macOS-Universal.dmg"
   name "EasyRight"
@@ -25,6 +25,7 @@ cask "easyright" do
             trash: "~/Library/Services/EasyRightQuickActions.service"
 
   zap trash: [
+    "~/Library/Application Support/EasyRight",
     "~/Library/Containers/com.easyright.app",
     "~/Library/Containers/com.easyright.app.extension",
     "~/Library/Group Containers/group.com.easyright.app",

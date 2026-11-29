@@ -569,7 +569,7 @@ private struct WelcomeStepView: View {
                 }
 
                 VStack(spacing: 4) {
-                    Text("欢迎使用开源EasyRight")
+                    Text(L10n.tr("欢迎使用 EasyRight", "Welcome to EasyRight"))
                         .font(DesignTokens.Typography.headerTitle)
                         .foregroundStyle(DesignTokens.Colors.primaryText)
 

@@ -23,7 +23,7 @@ if [[ "${CASK_VERIFY_DOWNLOAD:-1}" == "1" ]]; then
         exit 1
     }
 
-    DOWNLOAD_URL="https://github.com/easyright/EasyRight/releases/download/v${VERSION_VALUE}/EasyRight-v${VERSION_VALUE}-macOS-Universal.dmg"
+    DOWNLOAD_URL="https://github.com/light-cheng/EasyRight/releases/download/v${VERSION_VALUE}/EasyRight-v${VERSION_VALUE}-macOS-Universal.dmg"
     TEMP_DMG="$(mktemp -t easyright-cask).dmg"
     trap 'rm -f "$TEMP_DMG"' EXIT
     echo "🌐 [Cask] 下载不可变制品并核对 SHA-256..."
@@ -37,7 +37,7 @@ if [[ "${CASK_VERIFY_DOWNLOAD:-1}" == "1" ]]; then
 fi
 
 if command -v brew >/dev/null 2>&1; then
-    TAP_NAME="${HOMEBREW_TAP_NAME:-easyright/easyright}"
+    TAP_NAME="${HOMEBREW_TAP_NAME:-light-cheng/easyright}"
     TAP_REPO="$(brew --repo "$TAP_NAME" 2>/dev/null || true)"
 
     if [[ -n "$TAP_REPO" && "$CASK_FILE" == "$TAP_REPO/"* ]]; then
@@ -49,7 +49,7 @@ if command -v brew >/dev/null 2>&1; then
     else
         echo "⚠️ [Cask] Homebrew 要求 style/audit 的 Cask 位于 tap 中。"
         echo "⚠️ [Cask] 当前路径不是 $TAP_NAME tap，已跳过 brew style/audit。"
-        echo "⚠️ [Cask] 可在发布后运行: brew tap $TAP_NAME https://github.com/easyright/EasyRight.git"
+        echo "⚠️ [Cask] 可在发布后运行: brew tap $TAP_NAME https://github.com/light-cheng/EasyRight.git"
     fi
 else
     echo "⚠️ [Cask] 未检测到 Homebrew，已跳过 brew style/audit。"

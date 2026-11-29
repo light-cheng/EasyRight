@@ -1,5 +1,58 @@
 import SwiftUI
 
+enum PreferencesTab: String, CaseIterable, Identifiable {
+    case general
+    case finder
+    case advanced
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .general: return L10n.tr("常规", "General")
+        case .finder: return L10n.tr("Finder 与范围", "Finder & Scope")
+        case .advanced: return L10n.tr("高级与工具", "Advanced & Tools")
+        }
+    }
+}
+
+struct PreferencesHubView: View {
+    @ObservedObject private var languageManager = AppLanguageManager.shared
+    @State private var selectedTab: PreferencesTab = .general
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                Picker("", selection: $selectedTab) {
+                    ForEach(PreferencesTab.allCases) { tab in
+                        Text(tab.title).tag(tab)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(maxWidth: 420)
+                Spacer()
+            }
+            .padding(.horizontal, DesignTokens.Spacing.lg)
+            .padding(.vertical, DesignTokens.Spacing.sm)
+
+            Divider()
+                .overlay(DesignTokens.Stroke.defaultBorder)
+
+            switch selectedTab {
+            case .general:
+                OverviewSettingsView()
+            case .finder:
+                PermissionsSettingsView()
+            case .advanced:
+                AdvancedSettingsView()
+            }
+        }
+        .id(languageManager.language)
+    }
+}
+
 struct OverviewSettingsView: View {
     private enum UpdateCheckState {
         case idle
@@ -130,7 +183,7 @@ struct OverviewSettingsView: View {
                 }
 
                 Button {
-                    if let url = URL(string: "https://github.com/easyright/EasyRight") {
+                    if let url = URL(string: "https://github.com/light-cheng/EasyRight") {
                         NSWorkspace.shared.open(url)
                     }
                 } label: {
@@ -209,11 +262,11 @@ struct OverviewSettingsView: View {
     private func updateFailureMessage(_ failure: UpdateCheckFailure) -> String {
         switch failure {
         case .network:
-            return "网络连接失败，请稍后重试"
+            return L10n.tr("网络连接失败，请稍后重试", "Network connection failed. Please try again later.")
         case .httpStatus(let status):
-            return "更新服务暂不可用（HTTP \(status)）"
+            return L10n.tr("更新服务暂不可用（HTTP \(status)）", "Update service unavailable (HTTP \(status))")
         case .invalidResponse:
-            return "更新信息格式无效"
+            return L10n.tr("更新信息格式无效", "Invalid update metadata")
         }
     }
 
@@ -222,7 +275,7 @@ struct OverviewSettingsView: View {
             enabled,
             forKey: LaunchPresentationPolicy.silentLaunchKey
         ) else {
-            showConfigurationSaveFailure("静默启动")
+            showConfigurationSaveFailure(L10n.tr("静默启动", "Silent Launch"))
             return
         }
         isSilentLaunchEnabled = enabled
@@ -230,7 +283,7 @@ struct OverviewSettingsView: View {
 
     private func saveSuccessHUD(_ enabled: Bool) {
         guard SharedStorageManager.shared.setBool(enabled, forKey: "enable_success_hud") else {
-            showConfigurationSaveFailure("成功提示")
+            showConfigurationSaveFailure(L10n.tr("成功提示", "Success HUD"))
             return
         }
         showsSuccessHUD = enabled

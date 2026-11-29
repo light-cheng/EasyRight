@@ -81,7 +81,7 @@ public final class ActionDispatcher: @unchecked Sendable {
             invocationKind: invocationKind
         ) else { return false }
 
-        print("[Dispatcher] 执行动作: \(prepared.action.localizedTitle) (ID: \(actionId)) 对目标: \(prepared.targetURLs.map { $0.lastPathComponent })")
+        AppLog.debug("[Dispatcher] 执行动作: \(prepared.action.localizedTitle) (ID: \(actionId)) 对目标: \(prepared.targetURLs.map { $0.lastPathComponent })", category: .action)
 
         // 2. 物理防崩安全屏障：通过上方 targetURLs 精密健康度过滤完成大部分 IO 防护后，
         // 直接执行核心动作，并保持调度入口简单可预测。
@@ -122,12 +122,12 @@ public final class ActionDispatcher: @unchecked Sendable {
         invocationKind: ActionInvocationKind
     ) -> (action: MenuAction, targetURLs: [URL])? {
         guard let action = action(forId: actionId) else {
-            print("[Dispatcher] 错误: 动作 ID '\(actionId)' 未注册")
+            AppLog.error("[Dispatcher] 错误: 动作 ID '\(actionId)' 未注册", category: .action)
             return nil
         }
 
         guard isActionEnabled(action) else {
-            print("[Dispatcher] 拒绝执行已禁用动作: \(actionId)")
+            AppLog.debug("[Dispatcher] 拒绝执行已禁用动作: \(actionId)", category: .action)
             return nil
         }
 
@@ -135,7 +135,7 @@ public final class ActionDispatcher: @unchecked Sendable {
             FileManager.default.fileExists(atPath: url.path)
         }
         if action.requiresExistingTargets && healthyURLs.isEmpty {
-            print("[Dispatcher] 错误: 动作需要的目标路径已不存在")
+            AppLog.error("[Dispatcher] 错误: 动作需要的目标路径已不存在", category: .action)
             SharedHUDManager.show(title: "操作无效", content: "目标项目在磁盘上已不存在", isSuccess: false)
             return nil
         }
@@ -145,7 +145,7 @@ public final class ActionDispatcher: @unchecked Sendable {
             for: finalURLs,
             isContainer: invocationKind == .container
         ) else {
-            print("[Dispatcher] 警告: 动作 '\(action.localizedTitle)' 不适用于当前右键上下文")
+            AppLog.debug("[Dispatcher] 警告: 动作 '\(action.localizedTitle)' 不适用于当前右键上下文", category: .action)
             return nil
         }
         return (action, finalURLs)

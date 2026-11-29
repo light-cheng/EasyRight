@@ -15,13 +15,13 @@ public enum CustomAppTargetFilter: Codable, Equatable, Sendable {
     public var displayName: String {
         switch self {
         case .all:
-            return "全部文件与文件夹"
+            return L10n.tr("全部文件与文件夹", "All Files & Folders")
         case .directoriesOnly:
-            return "仅文件夹"
+            return L10n.tr("仅文件夹", "Folders Only")
         case .filesOnly:
-            return "仅文件"
+            return L10n.tr("仅文件", "Files Only")
         case .extensions(let exts):
-            return "指定扩展名 (\(exts.joined(separator: ", ")))"
+            return L10n.tr("指定扩展名 (\(exts.joined(separator: ", ")))", "Extensions (\(exts.joined(separator: ", ")))")
         }
     }
 }
@@ -64,7 +64,7 @@ public struct CustomAppAction: Identifiable, Codable, Equatable, Sendable {
             ?? (bundle.infoDictionary?["CFBundleName"] as? String)
             ?? url.deletingPathExtension().lastPathComponent
         return CustomAppAction(
-            name: "在 \(appName) 中打开",
+            name: L10n.tr("在 \(appName) 中打开", "Open in \(appName)"),
             bundleIdentifier: bundleId,
             appPath: url.path,
             targetFilter: .all,
@@ -199,8 +199,8 @@ public final class CustomAppOpenAction: MenuAction, @unchecked Sendable {
         guard let appURL = resolvedAppURL else {
             AppLog.error("找不到目标应用: \(self.customApp.name) [\(self.customApp.bundleIdentifier)]", category: .action)
             SharedHUDManager.show(
-                title: "无法打开",
-                content: "未在系统中找到应用：\(customApp.name)",
+                title: L10n.tr("无法打开", "Unable to Open"),
+                content: L10n.tr("未在系统中找到应用：\(customApp.name)", "Application not found: \(customApp.name)"),
                 isSuccess: false
             )
             completion(.failed)
@@ -214,15 +214,15 @@ public final class CustomAppOpenAction: MenuAction, @unchecked Sendable {
             if let error = error {
                 AppLog.error("拉起应用 [\(self.customApp.name)] 失败: \(error.localizedDescription)", category: .action)
                 SharedHUDManager.show(
-                    title: "拉起失败",
-                    content: "无法启动 \(self.customApp.name): \(error.localizedDescription)",
+                    title: L10n.tr("拉起失败", "Launch Failed"),
+                    content: L10n.tr("无法启动 \(self.customApp.name): \(error.localizedDescription)", "Could not launch \(self.customApp.name): \(error.localizedDescription)"),
                     isSuccess: false
                 )
                 completion(.failed)
             } else {
                 SharedHUDManager.show(
-                    title: "已打开",
-                    content: "已在 \(self.customApp.name) 中打开选中项目",
+                    title: L10n.tr("已打开", "Opened"),
+                    content: L10n.tr("已在 \(self.customApp.name) 中打开选中项目", "Opened selected items in \(self.customApp.name)"),
                     isSuccess: true
                 )
                 completion(.succeeded)

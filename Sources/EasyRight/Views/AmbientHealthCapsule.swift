@@ -13,7 +13,7 @@ public struct AmbientHealthCapsule: View {
     @State private var isHovering: Bool = false
     @State private var isPulsing: Bool = false
 
-    private let timer = Timer.publish(every: 4.0, on: .main, in: .common).autoconnect()
+    private let timer = Timer.publish(every: 30.0, on: .main, in: .common).autoconnect()
 
     public init(onTap: @escaping () -> Void) {
         self.onTap = onTap

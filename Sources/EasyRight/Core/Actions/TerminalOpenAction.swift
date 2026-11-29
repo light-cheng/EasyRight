@@ -118,7 +118,7 @@ public final class TerminalOpenAction: MenuAction, @unchecked Sendable {
         // NSWorkspace.open 回调在后台队列执行，HUD 展示内部已切换到主线程。
         NSWorkspace.shared.open([pathURL], withApplicationAt: appURL, configuration: configuration) { _, error in
             if let error = error {
-                print("[TerminalAction] 拉起 \(self.appType.displayName) 失败: \(error.localizedDescription)")
+                AppLog.error("[TerminalAction] 拉起 \(self.appType.displayName) 失败: \(error.localizedDescription)", category: .action)
                 SharedHUDManager.show(
                     title: "拉起失败",
                     content: "无法启动 \(self.appType.displayName)",

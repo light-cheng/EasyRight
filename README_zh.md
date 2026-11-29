@@ -94,12 +94,12 @@ flowchart LR
 
 ### GitHub Release
 
-当前代码、GitHub Release 和 Homebrew Cask 版本均为 **v0.1.0 社区构建**：
+当前代码、GitHub Release 和 Homebrew Cask 版本均为 **v0.1.2 社区构建**：
 
 | 格式 | 当前可下载制品 |
 | --- | --- |
-| DMG | [EasyRight-v0.1.0-macOS-Universal.dmg](https://github.com/light-cheng/EasyRight/releases/download/v0.1.0/EasyRight-v0.1.0-macOS-Universal.dmg) |
-| ZIP | [EasyRight-v0.1.0-macOS-Universal.zip](https://github.com/light-cheng/EasyRight/releases/download/v0.1.0/EasyRight-v0.1.0-macOS-Universal.zip) |
+| DMG | [EasyRight-v0.1.2-macOS-Universal.dmg](https://github.com/light-cheng/EasyRight/releases/download/v0.1.2/EasyRight-v0.1.2-macOS-Universal.dmg) |
+| ZIP | [EasyRight-v0.1.2-macOS-Universal.zip](https://github.com/light-cheng/EasyRight/releases/download/v0.1.2/EasyRight-v0.1.2-macOS-Universal.zip) |
 
 全部版本见 [GitHub Releases](https://github.com/light-cheng/EasyRight/releases)。
 
@@ -138,7 +138,7 @@ brew install --cask light-cheng/easyright/easyright
 > brew install --cask light-cheng/easyright/easyright
 > ```
 
-当前 Cask 固定到 v0.1.0 的不可变 URL，并校验真实 SHA-256。`brew upgrade` 只会在仓库中的 Cask 版本和哈希更新后升级，不会绕过版本元数据追随可变 Latest 文件。
+当前 Cask 固定到 v0.1.2 的不可变 URL，并校验真实 SHA-256。`brew upgrade` 只会在仓库中的 Cask 版本和哈希更新后升级，不会绕过版本元数据追随可变 Latest 文件。
 
 Homebrew 6.0 起，第三方 tap 必须经过显式信任。上面的完整限定名称只信任 `easyright` 这一项，不会扩大到整个 tap，也是新旧 Homebrew 均可使用的推荐安装方式。如果此前使用短名称安装并看到 `untrusted tap`，执行：
 
@@ -153,7 +153,7 @@ brew install --cask light-cheng/easyright/easyright
 > Homebrew 会校验下载包的 SHA-256 并安装 App，但不会为 App 补做 Developer ID 签名或 Apple 公证。首次打开时仍可能需要在“隐私与安全性”中手动允许。不建议使用 `--no-quarantine` 绕过这一次用户确认。
 
 > [!IMPORTANT]
-> 当前 v0.1.0 是 Ad-hoc 签名、未经 Apple 公证的社区构建。新机器通过 Homebrew 安装后，macOS 仍可能阻止首次启动。先尝试 Control 点击 App ->“打开”，或“系统设置 -> 隐私与安全性 -> 仍要打开”。如果确认 App 来自本仓库但系统仍然拦截，执行：
+> 当前 v0.1.2 是 Ad-hoc 签名、未经 Apple 公证的社区构建。新机器通过 Homebrew 安装后，macOS 仍可能阻止首次启动。先尝试 Control 点击 App ->“打开”，或“系统设置 -> 隐私与安全性 -> 仍要打开”。如果确认 App 来自本仓库但系统仍然拦截，执行：
 
 ```bash
 sudo /usr/bin/xattr -dr com.apple.quarantine "/Applications/EasyRight.app"
@@ -168,7 +168,7 @@ brew upgrade --cask light-cheng/easyright/easyright
 ```
 
 > [!NOTE]
-> 从 v1.2.0 升级时，如果 `brew upgrade` 报出 `pluginkit -r com.easyright.app.extension`，这是旧版 Cask 已保存的卸载脚本错误，不是 v0.1.0 制品校验失败。仅需执行一次以下迁移；第一条命令只清除EasyRight的旧 Homebrew 收据，第二条会用已校验的 v0.1.0 DMG 覆盖安装：
+> 从 v1.2.0 升级时，如果 `brew upgrade` 报出 `pluginkit -r com.easyright.app.extension`，这是旧版 Cask 已保存的卸载脚本错误，不是 v0.1.2 制品校验失败。仅需执行一次以下迁移；第一条命令只清除EasyRight的旧 Homebrew 收据，第二条会用已校验的 v0.1.2 DMG 覆盖安装：
 >
 > ```bash
 > rm -rf "$(brew --caskroom)/easyright"
@@ -204,16 +204,16 @@ brew install --cask light-cheng/easyright/easyright
 1. DMG 用户先将 `EasyRight.app` 拖入 `/Applications`；ZIP 用户解压后手动移入该目录。Homebrew 会自动完成这一步。
 2. 在 Finder 中按住 Control 点击 App，选择“打开”并再次确认。若仍被阻止，转到“系统设置 -> 隐私与安全性”，在页面底部点击“仍要打开”。
 3. 只在确认制品来自本仓库且系统界面无法放行时，使用 FAQ 中的精确 `xattr` 命令；不要全局关闭 Gatekeeper。
-4. 打开 App，在“Finder”页注册并启用扩展；必要时打开系统扩展设置。
+4. 打开 App，在“偏好设置 -> Finder 与范围”页注册并启用扩展；必要时打开系统扩展设置。
 5. 保持“作用范围”为“所有目录”，或选择“仅自定义目录”并添加目录。
 6. 需要访问受保护目录时，再授予完全磁盘访问。
-7. 在“动作”页选择档案、收藏和菜单布局。
+7. 在“动作画布”页选择预设、收藏和菜单布局。
 
-直接下载 v0.1.0 DMG 时，可与 Cask 中公开的 SHA-256 比对：
+直接下载 v0.1.2 DMG 时，可与 Cask 中公开的 SHA-256 比对：
 
 ```bash
-shasum -a 256 EasyRight-v0.1.0-macOS-Universal.dmg
-# 期望: 9230f3db5684f537a00c15141e6dac746092ea4fef59e2ab37538d64dba46e37
+shasum -a 256 EasyRight-v0.1.2-macOS-Universal.dmg
+# 期望: 3e776becf9c593de662e21b7b770e998995fa5f62efc566e418d2efff71fa784
 ```
 
 手动注册扩展：
@@ -279,7 +279,7 @@ NOTARY_PROFILE="your-notarytool-profile" \
 
 ## 外部工具
 
-“高级 -> 外部工具”会检测：
+“偏好设置 -> 高级与工具 -> 外部工具”会检测：
 
 ```text
 /opt/homebrew/bin/brew
@@ -316,11 +316,11 @@ subsystem == "com.easyright.app"
 
 ### 已授予完全磁盘访问，为什么仍显示未授权？
 
-先回到“Finder”页点击重新检测。若仍未刷新，使用页面提供的“重新打开并重启 Finder”；TCC 授权状态可能需要相关进程重新启动后才会更新。
+先回到“偏好设置 -> Finder 与范围”页点击重新检测。若仍未刷新，使用页面提供的“重新打开并重启 Finder”；TCC 授权状态可能需要相关进程重新启动后才会更新。
 
 ### 为什么其他路径没有右键菜单？
 
-在“Finder”页确认：扩展已启用、作用范围为“所有目录”、诊断页收到最近心跳且监听入口大于 0。菜单是否出现与完全磁盘访问是两个独立状态。
+在“偏好设置 -> Finder 与范围”页确认：扩展已启用、作用范围为“所有目录”、诊断页收到最近心跳且监听入口大于 0。菜单是否出现与完全磁盘访问是两个独立状态。
 
 如果“桌面”或“文稿”已由 iCloud Drive / File Provider 托管，macOS 可能不向第三方 FinderSync 扩展提供一级动作，同目录中其他 FinderSync 工具也会一起缺失。EasyRight会在“服务”子菜单提供两层降级入口：
 
@@ -356,9 +356,8 @@ open "/Applications/EasyRight.app"
 ## 文档
 
 - [变更日志](CHANGELOG.md)
-- [Mac App Store 架构迁移](docs/distribution/mac-app-store-architecture.md)
-- [v1.2 设计](docs/superpowers/specs/2026-07-10-v1.2-native-experience-reliability-design.md)
-- [v1.2 实施计划](docs/superpowers/plans/2026-07-10-v1.2-native-experience-reliability.md)
+- [AI Agent 与贡献指南](AGENTS.md)
+- [v0.1.2 中文发布说明](docs/releases/v0.1.2-zh.md)
 
 ## 致谢
 

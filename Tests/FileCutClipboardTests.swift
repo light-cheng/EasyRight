@@ -55,4 +55,25 @@ final class FileCutClipboardTests: XCTestCase {
         XCTAssertFalse(clipboard.setCutURLs([URL(fileURLWithPath: "/tmp/unwritable")]))
         XCTAssertNil(clipboard.snapshot)
     }
+
+    func testCutClipboardUsesMemoryCacheAndInvalidatesOnRefresh() throws {
+        let initialURL = URL(fileURLWithPath: "/tmp/cached-item")
+        XCTAssertTrue(clipboard.setCutURLs([initialURL]))
+        XCTAssertEqual(clipboard.cutPathSet, [initialURL.standardizedFileURL.path])
+
+        // Externally overwrite clipboard.json on disk to simulate another process writing
+        let externalURL = URL(fileURLWithPath: "/tmp/external-item")
+        let externalSnapshot = CutClipboardSnapshot(urls: [externalURL])
+        let clipboardURL = storage.sharedContainerURL.appendingPathComponent("clipboard.json")
+        try JSONEncoder().encode(externalSnapshot).write(to: clipboardURL, options: .atomic)
+
+        // Cached read should still serve the in-memory snapshot without hitting disk
+        XCTAssertEqual(clipboard.cutURLs.map(\.path), [initialURL.path])
+        XCTAssertEqual(clipboard.cutPathSet, [initialURL.standardizedFileURL.path])
+
+        // After invalidation, next read reloads from disk and updates cutPathSet
+        clipboard.invalidateCache()
+        XCTAssertEqual(clipboard.cutURLs.map(\.path), [externalURL.path])
+        XCTAssertEqual(clipboard.cutPathSet, [externalURL.standardizedFileURL.path])
+    }
 }

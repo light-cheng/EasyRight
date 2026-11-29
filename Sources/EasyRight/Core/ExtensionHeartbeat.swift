@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 public struct ExtensionHeartbeat: Codable, Equatable, Sendable {
     public let timestamp: TimeInterval
@@ -27,12 +28,23 @@ public enum ExtensionHeartbeatState: Equatable, Sendable {
 
 /// FinderSync 扩展的最小运行心跳。文件不包含任何用户路径。
 public final class ExtensionHeartbeatStore: @unchecked Sendable {
+    public static let pingNotificationName = Notification.Name("com.easyright.app.heartbeatPing")
+
     public let fileURL: URL
     public let minimumWriteInterval: TimeInterval
     public let freshnessInterval: TimeInterval
 
     private let queue = DispatchQueue(label: "com.easyright.app.extension-heartbeat")
     private var lastWriteTimestamp: TimeInterval?
+
+    public static func isProcessAlive(_ pid: Int32) -> Bool {
+        guard pid > 0 else { return false }
+        errno = 0
+        if kill(pid, 0) == 0 {
+            return true
+        }
+        return errno == EPERM
+    }
 
     public init(
         fileURL: URL,
@@ -84,14 +96,26 @@ public final class ExtensionHeartbeatStore: @unchecked Sendable {
     }
 
     public func state(at date: Date = Date()) -> ExtensionHeartbeatState {
+        state(at: date, isProcessAlive: nil)
+    }
+
+    public func state(
+        at date: Date = Date(),
+        isProcessAlive: ((Int32) -> Bool)?
+    ) -> ExtensionHeartbeatState {
         queue.sync {
             guard let heartbeat = loadUnlocked() else { return .missing }
+            let observedCount = max(0, heartbeat.observedPathCount)
             let age = date.timeIntervalSince1970 - heartbeat.timestamp
-            guard age >= -minimumWriteInterval,
-                  age <= freshnessInterval else {
-                return .stale
+            if age >= -minimumWriteInterval && age <= freshnessInterval {
+                return .recent(observedPathCount: observedCount)
             }
-            return .recent(observedPathCount: max(0, heartbeat.observedPathCount))
+            if let isProcessAlive,
+               observedCount > 0,
+               isProcessAlive(heartbeat.processID) {
+                return .recent(observedPathCount: observedCount)
+            }
+            return .stale
         }
     }
 

@@ -48,7 +48,7 @@ public struct AppUpdateChecker: Sendable {
     public typealias DataLoader = @Sendable (URLRequest) async throws -> (Data, Int)
 
     public static let latestReleaseURL = URL(
-        string: "https://api.github.com/repos/easyright/EasyRight/releases/latest"
+        string: "https://api.github.com/repos/light-cheng/EasyRight/releases/latest"
     )!
 
     private let dataLoader: DataLoader

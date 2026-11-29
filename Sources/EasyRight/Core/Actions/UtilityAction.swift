@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import ApplicationServices
 import CryptoKit
 import CoreImage
 import ImageIO
@@ -84,7 +85,10 @@ public final class UtilityAction: MenuAction, Sendable {
 
     public var riskDescription: String? {
         if utilityType == .toggleHiddenFiles {
-            return L10n.tr("会修改 Finder 系统偏好并重启 Finder，可能打断当前 Finder 操作。", "Modifies Finder preferences and relaunches Finder, which may interrupt current Finder operations.")
+            return L10n.tr(
+                "切换 Finder 隐藏文件显示；授予辅助功能权限后可无感即时切换，无需重启 Finder。",
+                "Toggles hidden files in Finder; switches instantly with Accessibility permission without restarting Finder."
+            )
         }
         return nil
     }
@@ -298,18 +302,17 @@ public final class UtilityAction: MenuAction, Sendable {
     
     // MARK: - 2. 显示/隐藏隐藏文件
     /// 进通用 InteractiveActionRunner：
-    /// - prompt 主线程弹 critical 确认；
-    /// - perform 后台跑 defaults + osascript + sleep + open -a Finder。
-    /// folder-monitor 串行队列不再被 Process.waitUntilExit / Thread.sleep 阻塞。
+    /// - prompt 主线程检测辅助功能权限：已授权则零弹窗走原生快捷键 `⌘⇧.` 无感切换；未授权时引导授权或兜底重启 Finder；
+    /// - perform 在后台串行队列触发 `CGEvent` 或 `defaults write + killall Finder`。
     private func submitToggleHiddenFiles(
         completion: @escaping @Sendable (ActionCompletionStatus) -> Void
     ) -> ActionSubmission {
         let outcome = UtilityAction.toggleHiddenRunner.run(
-            prompt: { () -> Bool? in
-                UtilityAction.confirmToggleHiddenAlert() ? true : nil
+            prompt: { () -> ToggleHiddenExecutionPlan? in
+                UtilityAction.resolveToggleHiddenExecutionPlan()
             },
-            perform: { _ in
-                UtilityAction.performToggleHiddenFiles()
+            perform: { plan in
+                UtilityAction.performToggleHiddenFiles(plan: plan)
             },
             completion: completion
         )
@@ -444,6 +447,11 @@ public final class DefaultImageConverter: ImageConverterProtocol {
 // MARK: - toggleHiddenFiles 公共支持（InteractiveActionRunner 拆出的纯函数）
 extension UtilityAction {
 
+    enum ToggleHiddenExecutionPlan: Sendable {
+        case nativeShortcut
+        case relaunchFinder
+    }
+
     /// 与 transferRunner 通过 InteractiveActionGate 共享 modal 互斥。
     /// toggleHiddenRunner 自带串行 IO 队列：多次切换不会并发抢 Finder。
     static let toggleHiddenRunner = InteractiveActionRunner(
@@ -451,79 +459,184 @@ extension UtilityAction {
         ioQueueLabel: "com.easyright.app.utility-toggle-hidden-io"
     )
 
-    /// 主线程：弹 critical 确认。`true` 表示用户同意，`false` 取消。
-    @MainActor
-    static func confirmToggleHiddenAlert() -> Bool {
-        dispatchPrecondition(condition: .onQueue(.main))
-        let alert = NSAlert()
-        alert.messageText = "确认切换 Finder 隐藏文件显示？"
-        alert.informativeText = "此操作会修改 Finder 系统偏好并重启 Finder，当前 Finder 窗口可能短暂关闭或刷新。"
-        alert.alertStyle = .warning
-        alert.addButton(withTitle: "确认切换并重启 Finder")
-        alert.addButton(withTitle: "取消")
-        alert.window.level = .modalPanel
-        alert.window.orderFrontRegardless()
-        return alert.runModal() == .alertFirstButtonReturn
+    static func parseShowAllFilesValue(_ raw: String) -> Bool {
+        let normalized = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return normalized == "yes" || normalized == "1" || normalized == "true"
     }
 
-    /// 后台串行队列：执行 defaults + osascript + sleep + open -a Finder。
-    /// 任何 Process.waitUntilExit / Thread.sleep 都不再阻塞 folder-monitor 队列。
-    static func performToggleHiddenFiles() -> ActionCompletionStatus {
-        do {
-            // 1. 读取当前值（默认 NO）。
-            let read = Process()
-            read.executableURL = URL(fileURLWithPath: "/usr/bin/defaults")
-            read.arguments = ["read", "com.apple.finder", "AppleShowAllFiles"]
-            let pipe = Pipe()
-            read.standardOutput = pipe
-            try read.run()
-            read.waitUntilExit()
-            let raw = pipe.fileHandleForReading.readDataToEndOfFile()
-            let current = String(data: raw, encoding: .utf8)?
-                .trimmingCharacters(in: .whitespacesAndNewlines) ?? "NO"
-            let next = (current == "YES" || current == "1" || current == "true") ? "NO" : "YES"
+    /// 主线程：检测是否具备辅助功能权限。
+    /// - 已授权：直接走原生 `⌘⇧.` 无感切换，不弹确认窗、不重启 Finder。
+    /// - 未授权：弹窗引导授予辅助功能权限，或允许用户选择重启 Finder（保留窗口）作为临时兜底。
+    @MainActor
+    static func resolveToggleHiddenExecutionPlan() -> ToggleHiddenExecutionPlan? {
+        dispatchPrecondition(condition: .onQueue(.main))
+        if AXIsProcessTrusted() {
+            return .nativeShortcut
+        }
 
-            // 2. 写入翻转值。
+        let alert = NSAlert()
+        alert.messageText = L10n.tr(
+            "无感切换需要辅助功能权限",
+            "Accessibility Required for Instant Toggle"
+        )
+        alert.informativeText = L10n.tr(
+            "授予辅助功能权限后，EasyRight 可直接触发 Finder 原生快捷键（⌘⇧.），无需重启或关闭任何 Finder 窗口。\n\n你也可以暂时选择重启 Finder 来生效（会自动恢复已打开的窗口）。",
+            "With Accessibility permission, EasyRight triggers Finder's native shortcut (⌘⇧.) instantly without restarting or closing any windows.\n\nYou can also choose to relaunch Finder instead (open windows will be restored automatically)."
+        )
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: L10n.tr("前往授权辅助功能（推荐）", "Grant Accessibility (Recommended)"))
+        alert.addButton(withTitle: L10n.tr("重启 Finder 切换", "Relaunch Finder to Toggle"))
+        alert.addButton(withTitle: L10n.tr("取消", "Cancel"))
+        alert.window.level = .modalPanel
+        alert.window.orderFrontRegardless()
+
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
+            _ = AXIsProcessTrustedWithOptions(options)
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                NSWorkspace.shared.open(url)
+            }
+            return nil
+        case .alertSecondButtonReturn:
+            return .relaunchFinder
+        default:
+            return nil
+        }
+    }
+
+    static func performToggleHiddenFiles(plan: ToggleHiddenExecutionPlan) -> ActionCompletionStatus {
+        switch plan {
+        case .nativeShortcut:
+            return performNativeShortcutToggle()
+        case .relaunchFinder:
+            return performDefaultsRelaunchToggle()
+        }
+    }
+
+    /// 通过触发 Finder 原生 `⌘⇧.` 快捷键即时切换隐藏文件，不关闭或重启任何 Finder 窗口。
+    private static func performNativeShortcutToggle() -> ActionCompletionStatus {
+        let wasShowing = readShowAllFilesPreference()
+
+        let finderActivatedSynchronously: Bool = DispatchQueue.main.sync {
+            guard let finder = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first else {
+                return false
+            }
+            let alreadyActive = finder.isActive
+            if !alreadyActive {
+                if #available(macOS 14.0, *) {
+                    finder.activate()
+                } else {
+                    finder.activate(options: .activateIgnoringOtherApps)
+                }
+            }
+            return alreadyActive
+        }
+
+        if !finderActivatedSynchronously {
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+
+        let source = CGEventSource(stateID: .hidSystemState)
+        let periodKeyCode: CGKeyCode = 0x2F // '.'
+        guard let keyDown = CGEvent(keyboardEventSource: source, virtualKey: periodKeyCode, keyDown: true),
+              let keyUp = CGEvent(keyboardEventSource: source, virtualKey: periodKeyCode, keyDown: false) else {
+            AppLog.error("无法创建 Cmd+Shift+. CGEvent 事件", category: .action)
+            SharedHUDManager.show(
+                title: L10n.tr("切换失败", "Toggle Failed"),
+                content: L10n.tr("无法构造系统快捷键事件，请检查辅助功能权限", "Failed to synthesize shortcut event. Check Accessibility permissions."),
+                isSuccess: false
+            )
+            return .failed
+        }
+
+        let flags: CGEventFlags = [.maskCommand, .maskShift]
+        keyDown.flags = flags
+        keyUp.flags = flags
+        keyDown.post(tap: .cghidEventTap)
+        keyUp.post(tap: .cghidEventTap)
+
+        Thread.sleep(forTimeInterval: 0.15)
+        let nowShowing = readShowAllFilesPreference()
+        let content: String
+        if nowShowing != wasShowing {
+            let stateText = nowShowing ? L10n.tr("显示", "Shown") : L10n.tr("隐藏", "Hidden")
+            content = L10n.tr(
+                "已即时切换隐藏文件为：【\(stateText)】（无需重启 Finder）",
+                "Hidden files toggled to: \(stateText) (no Finder restart)"
+            )
+        } else {
+            content = L10n.tr(
+                "已触发 Finder 原生显示/隐藏切换（⌘⇧.）",
+                "Triggered Finder native hidden files toggle (⌘⇧.)"
+            )
+        }
+
+        SharedHUDManager.show(
+            title: L10n.tr("已切换隐藏文件", "Hidden Files Toggled"),
+            content: content,
+            isSuccess: true
+        )
+        return .succeeded
+    }
+
+    /// 无辅助功能权限时的兜底方案：写 `AppleShowAllFiles` 并通过 `killall Finder` 让 launchd 拉回，保留已打开窗口。
+    private static func performDefaultsRelaunchToggle() -> ActionCompletionStatus {
+        do {
+            let currentShowing = readShowAllFilesPreference()
+            let nextShowing = !currentShowing
+
             let write = Process()
             write.executableURL = URL(fileURLWithPath: "/usr/bin/defaults")
-            write.arguments = ["write", "com.apple.finder", "AppleShowAllFiles", next]
+            write.arguments = ["write", "com.apple.finder", "AppleShowAllFiles", "-bool", nextShowing ? "true" : "false"]
             try write.run()
             write.waitUntilExit()
-            try requireSuccessfulExit(write, label: "写入 Finder 偏好")
+            try requireSuccessfulExit(write, label: L10n.tr("写入 Finder 偏好", "Write Finder preferences"))
 
-            // 3. 优雅退出 Finder（osascript），launchd 会自动拉回。
-            //    保险起见再 500ms 后显式 `open -a Finder`，覆盖某些不会自动复活的边角场景。
-            let osa = Process()
-            osa.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-            osa.arguments = ["-e", "tell application \"Finder\" to quit"]
-            try osa.run()
-            osa.waitUntilExit()
-            try requireSuccessfulExit(osa, label: "退出 Finder")
+            let restart = Process()
+            restart.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
+            restart.arguments = ["Finder"]
+            try restart.run()
+            restart.waitUntilExit()
+            try requireSuccessfulExit(restart, label: L10n.tr("重启 Finder", "Relaunch Finder"))
 
-            Thread.sleep(forTimeInterval: 0.5)
-
-            let relaunch = Process()
-            relaunch.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-            relaunch.arguments = ["-a", "Finder"]
-            try relaunch.run()
-            relaunch.waitUntilExit()
-            try requireSuccessfulExit(relaunch, label: "重新打开 Finder")
-
-            let stateText = next == "YES" ? "显示" : "隐藏"
+            let stateText = nextShowing ? L10n.tr("显示", "Shown") : L10n.tr("隐藏", "Hidden")
             SharedHUDManager.show(
-                title: "系统配置更新成功",
-                content: "已成功切换系统隐藏文件状态为：【\(stateText)】",
+                title: L10n.tr("系统配置更新成功", "Finder Preference Updated"),
+                content: L10n.tr("已切换系统隐藏文件状态为：【\(stateText)】", "Hidden files are now: \(stateText)"),
                 isSuccess: true
             )
             return .succeeded
         } catch {
             AppLog.error("切换显示隐藏文件失败: \(error.localizedDescription)", category: .action)
             SharedHUDManager.show(
-                title: "切换状态失败",
-                content: "在调用系统指令 defaults 或重启 Finder 时发生错误：\(error.localizedDescription)",
+                title: L10n.tr("切换状态失败", "Toggle Failed"),
+                content: L10n.tr(
+                    "在调用系统指令 defaults 或重启 Finder 时发生错误：\(error.localizedDescription)",
+                    "Error updating defaults or relaunching Finder: \(error.localizedDescription)"
+                ),
                 isSuccess: false
             )
             return .failed
+        }
+    }
+
+    private static func readShowAllFilesPreference() -> Bool {
+        let read = Process()
+        read.executableURL = URL(fileURLWithPath: "/usr/bin/defaults")
+        read.arguments = ["read", "com.apple.finder", "AppleShowAllFiles"]
+        let pipe = Pipe()
+        read.standardOutput = pipe
+        read.standardError = Pipe()
+        do {
+            try read.run()
+            read.waitUntilExit()
+            guard read.terminationStatus == 0 else { return false }
+            let raw = pipe.fileHandleForReading.readDataToEndOfFile()
+            let text = String(data: raw, encoding: .utf8) ?? ""
+            return parseShowAllFilesValue(text)
+        } catch {
+            return false
         }
     }
 
@@ -533,7 +646,10 @@ extension UtilityAction {
                 domain: "com.easyright.UtilityAction",
                 code: Int(process.terminationStatus),
                 userInfo: [
-                    NSLocalizedDescriptionKey: "\(label)失败，退出码 \(process.terminationStatus)"
+                    NSLocalizedDescriptionKey: L10n.tr(
+                        "\(label)失败，退出码 \(process.terminationStatus)",
+                        "\(label) failed with exit code \(process.terminationStatus)"
+                    )
                 ]
             )
         }

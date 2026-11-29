@@ -1035,6 +1035,33 @@ final class EasyRightTests: XCTestCase {
         XCTAssertEqual(store.state(at: start.addingTimeInterval(121)), .stale)
     }
 
+    func testExtensionHeartbeatStoreTreatsLiveProcessAsHealthyAfterFreshnessInterval() throws {
+        let heartbeatURL = tempDirectory.appendingPathComponent("heartbeat-live.json")
+        let store = ExtensionHeartbeatStore(
+            fileURL: heartbeatURL,
+            minimumWriteInterval: 60,
+            freshnessInterval: 120
+        )
+        let start = Date(timeIntervalSince1970: 1_000)
+
+        XCTAssertTrue(store.write(
+            observedPathCount: 13,
+            version: "0.1.2",
+            processID: 4242,
+            at: start
+        ))
+
+        let expiredCheckDate = start.addingTimeInterval(3_600)
+        XCTAssertEqual(
+            store.state(at: expiredCheckDate, isProcessAlive: { $0 == 4242 }),
+            .recent(observedPathCount: 13)
+        )
+        XCTAssertEqual(
+            store.state(at: expiredCheckDate, isProcessAlive: { _ in false }),
+            .stale
+        )
+    }
+
     func testOldestPendingActionAgeUsesEventCreationTime() throws {
         let oldEvent = SharedActionEvent(
             id: "old",
@@ -1580,6 +1607,51 @@ final class EasyRightTests: XCTestCase {
 
         XCTAssertTrue(success.isSuccess)
         XCTAssertFalse(failure.isSuccess)
+    }
+
+    @MainActor
+    func testLanguageCacheEliminatesRepeatedConfigDiskReadsAndActionConfigCacheCachesDebugFlag() {
+        let previousLang = AppLanguageManager.shared.language
+        let previousUserDefaultsLang = UserDefaults.standard.string(forKey: SharedStorageManager.Keys.appLanguage)
+        defer {
+            AppLanguageManager.shared.language = previousLang
+            if let previousUserDefaultsLang {
+                UserDefaults.standard.set(previousUserDefaultsLang, forKey: SharedStorageManager.Keys.appLanguage)
+            }
+        }
+
+        AppLanguageManager.shared.language = .en
+        AppLanguageManager.preheatLanguageCache()
+
+        var hits = 0
+        SharedStorageManager.shared.observeGetBoolForTesting = { _ in hits += 1 }
+        defer { SharedStorageManager.shared.observeGetBoolForTesting = nil }
+
+        XCTAssertTrue(L10n.isEnglish)
+        XCTAssertEqual(L10n.tr("中文", "English"), "English")
+
+        AppLanguageManager.shared.language = .zhHans
+        XCTAssertFalse(L10n.isEnglish)
+        XCTAssertEqual(L10n.tr("中文", "English"), "中文")
+        XCTAssertEqual(hits, 0)
+
+        let cache = ActionConfigCache(storage: storage)
+        storage.setBool(true, forKey: SharedStorageManager.Keys.enableDebugLogging)
+        cache.preheat()
+        XCTAssertTrue(cache.isDebugLoggingEnabled)
+
+        storage.setBool(false, forKey: SharedStorageManager.Keys.enableDebugLogging)
+        cache.invalidate()
+        XCTAssertFalse(cache.isDebugLoggingEnabled)
+    }
+
+    func testParseShowAllFilesValue() {
+        XCTAssertTrue(UtilityAction.parseShowAllFilesValue("YES\n"))
+        XCTAssertTrue(UtilityAction.parseShowAllFilesValue("1"))
+        XCTAssertTrue(UtilityAction.parseShowAllFilesValue("true"))
+        XCTAssertFalse(UtilityAction.parseShowAllFilesValue("NO"))
+        XCTAssertFalse(UtilityAction.parseShowAllFilesValue("0"))
+        XCTAssertFalse(UtilityAction.parseShowAllFilesValue(""))
     }
 }
 

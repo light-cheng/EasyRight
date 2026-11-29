@@ -37,24 +37,75 @@ public struct CutClipboardSnapshot: Codable, Equatable, Sendable {
 
 /// 持久化文件剪切状态。快照 ID 提供 compare-and-replace 语义，防止旧粘贴任务
 /// 完成时清除用户随后创建的新剪切状态。
+/// 进程内维护内存缓存，通过 `cutStateChanged` / `configChanged` 分布式通知失效，
+/// 避免 FinderSync 热路径（menu(for:) 与 requestBadgeIdentifier）同步读盘。
 public final class FileCutClipboard: @unchecked Sendable {
     public static let shared = FileCutClipboard()
 
-    private let queue = DispatchQueue(label: "guyue.cutboard")
+    private let queue = DispatchQueue(label: "com.easyright.app.cutboard")
     private let storageManager: SharedStorageManager
+    private var cachedSnapshot: CutClipboardSnapshot?
+    private var cachedCutPaths: Set<String> = []
+    private var isCacheValid: Bool = false
+    private var notificationObservers: [NSObjectProtocol] = []
 
     public init(storageManager: SharedStorageManager = .shared) {
         self.storageManager = storageManager
+        let center = DistributedNotificationCenter.default()
+        let cutObserver = center.addObserver(
+            forName: Notification.Name("com.easyright.app.cutStateChanged"),
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.invalidateCache()
+        }
+        let configObserver = center.addObserver(
+            forName: Notification.Name("com.easyright.app.configChanged"),
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.invalidateCache()
+        }
+        notificationObservers = [cutObserver, configObserver]
     }
-    
+
+    deinit {
+        let center = DistributedNotificationCenter.default()
+        for observer in notificationObservers {
+            center.removeObserver(observer)
+        }
+    }
+
     private var clipboardURL: URL {
         storageManager.sharedContainerURL.appendingPathComponent("clipboard.json")
     }
 
-    public var snapshot: CutClipboardSnapshot? {
-        queue.sync { loadSnapshotUnlocked() }
+    public func invalidateCache() {
+        queue.sync {
+            isCacheValid = false
+            cachedSnapshot = nil
+            cachedCutPaths = []
+        }
     }
-    
+
+    public func preheat() {
+        _ = snapshot
+    }
+
+    public var snapshot: CutClipboardSnapshot? {
+        queue.sync {
+            ensureCacheLoadedUnlocked()
+            return cachedSnapshot
+        }
+    }
+
+    public var cutPathSet: Set<String> {
+        queue.sync {
+            ensureCacheLoadedUnlocked()
+            return cachedCutPaths
+        }
+    }
+
     public var cutURLs: [URL] {
         get { snapshot?.urls ?? [] }
         set { _ = setCutURLs(newValue) }
@@ -64,9 +115,20 @@ public final class FileCutClipboard: @unchecked Sendable {
     public func setCutURLs(_ urls: [URL]) -> Bool {
         queue.sync {
             if urls.isEmpty {
-                return removeSnapshotUnlocked()
+                guard removeSnapshotUnlocked() else {
+                    invalidateCacheUnlocked()
+                    return false
+                }
+                updateCacheUnlocked(snapshot: nil)
+                return true
             }
-            return writeSnapshotUnlocked(CutClipboardSnapshot(urls: urls))
+            let newSnapshot = CutClipboardSnapshot(urls: urls)
+            guard writeSnapshotUnlocked(newSnapshot) else {
+                invalidateCacheUnlocked()
+                return false
+            }
+            updateCacheUnlocked(snapshot: newSnapshot)
+            return true
         }
     }
 
@@ -78,14 +140,49 @@ public final class FileCutClipboard: @unchecked Sendable {
                 return false
             }
             if remainingURLs.isEmpty {
-                return removeSnapshotUnlocked()
+                guard removeSnapshotUnlocked() else {
+                    invalidateCacheUnlocked()
+                    return false
+                }
+                updateCacheUnlocked(snapshot: nil)
+                return true
             }
-            return writeSnapshotUnlocked(CutClipboardSnapshot(id: snapshotID, urls: remainingURLs))
+            let updatedSnapshot = CutClipboardSnapshot(id: snapshotID, urls: remainingURLs)
+            guard writeSnapshotUnlocked(updatedSnapshot) else {
+                invalidateCacheUnlocked()
+                return false
+            }
+            updateCacheUnlocked(snapshot: updatedSnapshot)
+            return true
         }
     }
-    
+
     public func clear() {
-        queue.sync { _ = removeSnapshotUnlocked() }
+        queue.sync {
+            if removeSnapshotUnlocked() {
+                updateCacheUnlocked(snapshot: nil)
+            } else {
+                invalidateCacheUnlocked()
+            }
+        }
+    }
+
+    private func ensureCacheLoadedUnlocked() {
+        guard !isCacheValid else { return }
+        let loaded = loadSnapshotUnlocked()
+        updateCacheUnlocked(snapshot: loaded)
+    }
+
+    private func updateCacheUnlocked(snapshot: CutClipboardSnapshot?) {
+        cachedSnapshot = snapshot
+        cachedCutPaths = Set((snapshot?.urls ?? []).map { $0.standardizedFileURL.path })
+        isCacheValid = true
+    }
+
+    private func invalidateCacheUnlocked() {
+        cachedSnapshot = nil
+        cachedCutPaths = []
+        isCacheValid = false
     }
 
     private func loadSnapshotUnlocked() -> CutClipboardSnapshot? {
@@ -255,24 +352,13 @@ public final class FileManageAction: MenuAction, @unchecked Sendable {
                 )
                 return false
             }
-            print("[FileManage] 剪切了 \(targetURLs.count) 个文件。")
+            AppLog.debug("[FileManage] 剪切了 \(targetURLs.count) 个文件。", category: .action)
             SharedHUDManager.show(
                 title: "剪切成功",
                 content: "已将 \(targetURLs.count) 个项目加入剪切板，请在目标文件夹右键粘贴",
                 isSuccess: true
             )
-            DistributedNotificationCenter.default().postNotificationName(
-                Notification.Name("com.easyright.app.configChanged"),
-                object: nil,
-                userInfo: nil,
-                deliverImmediately: true
-            )
-            DistributedNotificationCenter.default().postNotificationName(
-                Notification.Name("com.easyright.app.cutStateChanged"),
-                object: nil,
-                userInfo: nil,
-                deliverImmediately: true
-            )
+            Self.postCutStateChanged()
             return true
             
         case .paste:

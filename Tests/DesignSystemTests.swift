@@ -29,8 +29,9 @@ struct DesignSystemTests {
         
         // 5. Studio Section Router
         let sections = StudioSection.allCases
-        assert(sections.count == 3, "StudioSection should have 3 sections")
+        assert(sections.count == 4, "StudioSection should have 4 sections")
         assert(sections.contains(.canvas), "StudioSection should contain canvas")
+        assert(sections.contains(.customApps), "StudioSection should contain customApps")
         assert(sections.contains(.settings), "StudioSection should contain settings")
         assert(sections.contains(.diagnostics), "StudioSection should contain diagnostics")
         for section in sections {

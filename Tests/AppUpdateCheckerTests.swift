@@ -8,9 +8,16 @@ final class AppUpdateCheckerTests: XCTestCase {
         XCTAssertNil(SemanticVersion("1.2"))
     }
 
+    func testLatestReleaseURLPointsToCanonicalRepository() {
+        XCTAssertEqual(
+            AppUpdateChecker.latestReleaseURL.absoluteString,
+            "https://api.github.com/repos/light-cheng/EasyRight/releases/latest"
+        )
+    }
+
     func testLatestReleaseDecodingReturnsUpdateURL() async throws {
         let releaseURL = URL(
-            string: "https://github.com/easyright/EasyRight/releases/tag/v1.3.0"
+            string: "https://github.com/light-cheng/EasyRight/releases/tag/v1.3.0"
         )!
         let data = try JSONSerialization.data(withJSONObject: [
             "tag_name": "v1.3.0",

@@ -58,7 +58,10 @@ Welcome to **EasyRight**! This document provides architectural context, security
 
 ## 4. Permissions & Sandboxing
 
-- **Host App & Extension Entitlements**: Defined in `entitlements/`. Both components run under App Sandbox protection.
+- **Host App & Extension Entitlements**: Defined in `entitlements/`:
+  - `entitlements/extension.entitlements`: `EasyRightExtension` is strictly App Sandboxed with `com.apple.security.application-groups` (`group.com.easyright.app`).
+  - `entitlements/website.host.entitlements`: Used by direct website / GitHub community distributions; the Host App runs **unsandboxed** with `com.apple.security.application-groups` so it can exchange files directly with the extension container and execute external tools/Homebrew commands.
+  - `entitlements/mas.host.entitlements`: Reserved for future Mac App Store distribution where the Host App also runs sandboxed.
 - **Full Disk Access (FDA)**: FDA is strictly optional for general usage; it affects only protected system directories. Context menu rendering must not depend on FDA being granted.
 - **Apple Events & Automation**: Used carefully for Finder refresh or system integrations with appropriate user consent prompts.
 
@@ -69,7 +72,7 @@ Welcome to **EasyRight**! This document provides architectural context, security
 Before proposing or committing changes, verify with the following commands:
 
 ```bash
-# 1. Run all unit and integration tests
+# 1. Run all unit and integration tests (requires full Xcode toolchain for XCTest; standalone CLT supports `swift build` and `Scripts/build.sh`)
 swift test
 
 # 2. Run structural and packaging tests

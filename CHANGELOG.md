@@ -6,6 +6,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## v0.1.2 — 2026-11-29
+
+### Zero-I/O Hot Path, Settings Restoration & Release Hygiene
+
+#### Fixed
+- **Eliminated Hot-Path Synchronous Disk I/O in FinderSync**:
+  - Added in-memory `OSAllocatedUnfairLock`-backed language cache in `AppLanguageManager` with `DistributedNotificationCenter` invalidation and extension preheating, eliminating repeated `config.json` reads on every `L10n.tr` call.
+  - Added in-memory snapshot & `cutPathSet` caching to `FileCutClipboard` (invalidated on `cutStateChanged` / `configChanged`) for O(1) Finder badge and context menu paste checks.
+  - Cached `enable_debug_logging` inside `ActionConfigCache` and converted `FinderSync.logToSharedContainer` to `@autoclosure`, avoiding eager string interpolation when debug logging is off.
+- **Extension Process Detection & Backup Consistency**:
+  - Fixed case-sensitive `isRunningInExtension` check (`"Extension"` vs `com.easyright.app.extension`) in `SharedStorageManager`.
+  - Synced durable `ConfigBackup/` file cleanup in `SharedStorageManager.removeValue(forKey:)` and added `~/Library/Application Support/EasyRight` to `Casks/easyright.rb` `zap trash`.
+  - Unified `hasCompletedOnboarding` state reconciliation between `@AppStorage` and `SharedStorageManager`.
+- **Canonical GitHub Repository & Update Checker**:
+  - Unified `AppUpdateChecker.latestReleaseURL`, `OverviewSettingsView` repository link, and `Scripts/validate_cask.sh` to `light-cheng/EasyRight`.
+- **Menu Bar Quick Toggles & Concurrency Hygiene**:
+  - Fixed mismatched action IDs (`copyPath`, `terminal`, `toggleHiddenFiles`, `textToQRCode`) in `MenuBarController.primaryQuickActionIds`.
+  - Removed redundant `&pendingActionLock` (`os_unfair_lock`) in `AppDelegate.drainPendingActions()` running on serial `pendingActionDispatchQueue`, removed dead `runLaunchSelfTest()`, and replaced bare `print()` calls with `AppLog`.
+- **Instant Hidden Files Toggle Without Restarting Finder**:
+  - Updated `toggleHiddenFiles` to trigger Finder's native `⌘⇧.` shortcut via `CGEvent` when Accessibility permission is granted (zero confirmation dialog, zero Finder restart, preserves all open windows), and replaced `Finder quit` in the fallback path with `killall Finder` so `launchd` preserves open Finder windows.
+- **False-Alarm Stale Heartbeat & Self-Repair Prompt Fix**:
+  - Updated `ExtensionHeartbeatStore.state(at:isProcessAlive:)` to verify whether the recorded extension `processID` is still alive (`kill(pid, 0)`) instead of reporting `.stale` after 120s of idle time without Finder right-clicks.
+  - Added a 60s `DispatchSourceTimer` keepalive, `beginObservingDirectory` refresh, and on-demand `heartbeatPing` listener to `FinderSync`, and relaxed `AmbientHealthCapsule` polling from 4s to 30s.
+
+#### Improved
+- **Restored Finder & External Tool Settings in Studio Preferences**:
+  - Introduced `PreferencesHubView` in Studio Preferences with segmented tabs for **General**, **Finder & Scope** (Watch Scope, iCloud compatibility, custom directories, Full Disk Access), and **Advanced & Tools** (Homebrew External Tools manager, advanced actions, reset defaults), with full bilingual localization.
+  - Removed dead legacy views (`ContentView.swift`, `ActionsSettingsView.swift`) after extracting `ActionRowView` and `ActionItem` into `SettingsComponents.swift`.
+- **Optimized Community Release Builds & Expanded CI Tests**:
+  - Added `BUILD_OPTIMIZATION` support in `Scripts/build.sh` (including `EasyRightQuickService`) and enabled `-O` for CI community tag releases.
+  - Migrated `CanvasMenuVerificationTest`, `ContainerScopeVerificationTest`, and `CustomAppActionTests` into `EasyRightTests` and added regression tests for language caching, `FileCutClipboard` caching, durable backup cleanup, and case-insensitive extension detection.
+
+---
+
 ## v0.1.1 — 2026-09-16
 
 ### Seamless Config Persistence & macOS 27 Golden Gate Adaptation

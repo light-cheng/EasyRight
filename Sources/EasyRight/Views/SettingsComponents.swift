@@ -22,9 +22,15 @@ func makeRightClickMenuHealthSnapshot(
         bundleIdentifier: rightClickFinderExtensionBundleIdentifier
     )
     let storage = SharedStorageManager.shared
+    DistributedNotificationCenter.default().postNotificationName(
+        ExtensionHeartbeatStore.pingNotificationName,
+        object: nil,
+        userInfo: nil,
+        deliverImmediately: true
+    )
     let heartbeatState = ExtensionHeartbeatStore(
         fileURL: storage.extensionHeartbeatURL
-    ).state()
+    ).state(isProcessAlive: ExtensionHeartbeatStore.isProcessAlive)
 
     return FinderExtensionDiagnostics.makeSnapshot(
         fullDiskAccessGranted: FullDiskAccessChecker.hasFullDiskAccess(),
@@ -394,5 +400,110 @@ struct ExtensionStatusBanner: View {
         case .warning: return .orange
         case .critical: return .red
         }
+    }
+}
+
+struct ActionItem: Identifiable {
+    let id: String
+    let action: MenuAction
+}
+
+struct ActionRowView: View {
+    let action: MenuAction
+    var showsIdentifier = false
+    var onConfigurationChanged: () -> Void = {}
+
+    @State private var isEnabled = true
+    @State private var isFavorite = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: action.iconName ?? "gearshape")
+                .foregroundStyle(.secondary)
+                .frame(width: 20, height: 20)
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Text(action.localizedTitle)
+                    if isApplicationUnavailable {
+                        Label(L10n.tr("未安装", "Not Installed"), systemImage: "exclamationmark.circle")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    if action.isHighRisk {
+                        Label(L10n.tr("高级", "Advanced"), systemImage: "exclamationmark.triangle")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+                }
+                if showsIdentifier {
+                    Text(action.actionId)
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                }
+                if let riskDescription = action.riskDescription {
+                    Text(riskDescription)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Spacer(minLength: 12)
+
+            Button(action: toggleFavorite) {
+                Image(systemName: isFavorite ? "star.fill" : "star")
+                    .foregroundStyle(isFavorite ? Color.yellow : Color.secondary)
+            }
+            .buttonStyle(.plain)
+            .help(isFavorite ? L10n.tr("取消收藏", "Remove Favorite") : L10n.tr("收藏", "Add Favorite"))
+            .accessibilityLabel("\(isFavorite ? L10n.tr("取消收藏", "Remove Favorite") : L10n.tr("收藏", "Add Favorite")) \(action.localizedTitle)")
+
+            Toggle("", isOn: Binding(
+                get: { isEnabled },
+                set: saveEnabledState
+            ))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .accessibilityLabel("\(L10n.tr("启用", "Enable")) \(action.localizedTitle)")
+        }
+        .padding(.vertical, 5)
+        .onAppear(perform: loadState)
+    }
+
+    private var isApplicationUnavailable: Bool {
+        guard let bundleID = action.associatedBundleIdentifier else { return false }
+        return !InstalledAppRegistry.shared.isInstalled(bundleID)
+    }
+
+    private func loadState() {
+        isEnabled = SharedStorageManager.shared.isActionEnabled(action)
+        isFavorite = SharedStorageManager.shared.isFavoriteAction(action)
+    }
+
+    private func saveEnabledState(_ enabled: Bool) {
+        let key = "enable_action_\(action.actionId)"
+        guard SharedStorageManager.shared.applyConfigurationChanges(
+            booleanValues: [key: enabled],
+            stringArrayValues: [
+                SharedStorageManager.Keys.actionProfile: [ActionProfile.custom.rawValue]
+            ]
+        ) else {
+            showConfigurationSaveFailure(action.localizedTitle)
+            return
+        }
+        isEnabled = enabled
+        postConfigChanged()
+        onConfigurationChanged()
+    }
+
+    private func toggleFavorite() {
+        let newValue = !isFavorite
+        guard SharedStorageManager.shared.setAction(action, favorite: newValue) else {
+            showConfigurationSaveFailure(L10n.tr("\(action.localizedTitle)收藏状态", "\(action.localizedTitle) favorite state"))
+            return
+        }
+        isFavorite = newValue
+        postConfigChanged()
+        onConfigurationChanged()
     }
 }

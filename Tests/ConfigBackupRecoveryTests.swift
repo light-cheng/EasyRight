@@ -111,4 +111,30 @@ final class ConfigBackupRecoveryTests: XCTestCase {
         XCTAssertFalse(restored)
         XCTAssertFalse(FileManager.default.fileExists(atPath: manager.configURL.path))
     }
+
+    func testRemoveValueCleansUpDurableBackupFiles() throws {
+        let canvasItem = MenuCanvasItem.action(actionId: "cleanup.canvas")
+        let customApp = CustomAppAction(name: "CleanupApp", bundleIdentifier: "com.cleanup.app", appPath: "/Applications/Cleanup.app")
+        XCTAssertTrue(manager.saveCanvasItems([canvasItem], postNotification: false))
+        XCTAssertTrue(manager.saveCustomAppActions([customApp], postNotification: false))
+
+        let backupActionConfigURL = manager.durableBackupDirectoryURL.appendingPathComponent("action_config.json")
+        let backupCustomAppURL = manager.durableBackupDirectoryURL.appendingPathComponent("custom_app_actions.json")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: backupActionConfigURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: backupCustomAppURL.path))
+
+        XCTAssertTrue(manager.removeValue(forKey: SharedStorageManager.Keys.canvasItems))
+        XCTAssertTrue(manager.removeValue(forKey: SharedStorageManager.Keys.customAppActions))
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: manager.actionConfigURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: manager.customAppActionsURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: backupActionConfigURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: backupCustomAppURL.path))
+    }
+
+    func testIsExtensionBundleIdentifierCaseInsensitive() {
+        XCTAssertTrue(SharedStorageManager.isExtensionBundleIdentifier("com.easyright.app.extension"))
+        XCTAssertTrue(SharedStorageManager.isExtensionBundleIdentifier("org.antigravity.EasyRight.Extension"))
+        XCTAssertFalse(SharedStorageManager.isExtensionBundleIdentifier("com.easyright.app"))
+    }
 }

@@ -1,5 +1,54 @@
 import Foundation
 import Combine
+import os
+
+private final class LanguageCache: @unchecked Sendable {
+    static let shared = LanguageCache()
+
+    private let lock = OSAllocatedUnfairLock<AppLanguage?>(initialState: nil)
+    private var configChangedObserver: NSObjectProtocol?
+
+    private init() {
+        configChangedObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.easyright.app.configChanged"),
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.invalidate()
+        }
+    }
+
+    deinit {
+        if let configChangedObserver {
+            DistributedNotificationCenter.default().removeObserver(configChangedObserver)
+        }
+    }
+
+    func currentLanguage() -> AppLanguage {
+        if let cached = lock.withLock({ $0 }) {
+            return cached
+        }
+        let saved = SharedStorageManager.shared.getString(forKey: SharedStorageManager.Keys.appLanguage)
+            ?? UserDefaults.standard.string(forKey: SharedStorageManager.Keys.appLanguage)
+            ?? AppLanguage.system.rawValue
+        let resolved = AppLanguage(rawValue: saved) ?? .system
+        lock.withLock { $0 = resolved }
+        return resolved
+    }
+
+    func update(_ language: AppLanguage) {
+        lock.withLock { $0 = language }
+    }
+
+    func invalidate() {
+        lock.withLock { $0 = nil }
+    }
+
+    func preheat() {
+        invalidate()
+        _ = currentLanguage()
+    }
+}
 
 /// EasyRight 界面与菜单支持的语言
 public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
@@ -44,6 +93,7 @@ public final class AppLanguageManager: ObservableObject {
 
     @Published public var language: AppLanguage {
         didSet {
+            LanguageCache.shared.update(language)
             UserDefaults.standard.set(language.rawValue, forKey: SharedStorageManager.Keys.appLanguage)
             _ = SharedStorageManager.shared.setString(language.rawValue, forKey: SharedStorageManager.Keys.appLanguage)
             NotificationCenter.default.post(name: .languageDidChange, object: nil)
@@ -57,10 +107,7 @@ public final class AppLanguageManager: ObservableObject {
     }
 
     public init() {
-        let saved = SharedStorageManager.shared.getString(forKey: SharedStorageManager.Keys.appLanguage)
-            ?? UserDefaults.standard.string(forKey: SharedStorageManager.Keys.appLanguage)
-            ?? AppLanguage.system.rawValue
-        self.language = AppLanguage(rawValue: saved) ?? .system
+        self.language = LanguageCache.shared.currentLanguage()
     }
 
     public var isEnglish: Bool {
@@ -75,12 +122,9 @@ public final class AppLanguageManager: ObservableObject {
         }
     }
 
-    /// 非 MainActor 环境或扩展插件快速获取当前是否为英文
+    /// 非 MainActor 环境或扩展插件快速获取当前是否为英文（走进程内缓存，避免热路径同步读盘）。
     nonisolated public static var isCurrentEnglish: Bool {
-        let saved = SharedStorageManager.shared.getString(forKey: SharedStorageManager.Keys.appLanguage)
-            ?? UserDefaults.standard.string(forKey: SharedStorageManager.Keys.appLanguage)
-            ?? AppLanguage.system.rawValue
-        let lang = AppLanguage(rawValue: saved) ?? .system
+        let lang = LanguageCache.shared.currentLanguage()
         switch lang {
         case .system:
             let preferred = Locale.preferredLanguages.first ?? ""
@@ -90,6 +134,14 @@ public final class AppLanguageManager: ObservableObject {
         case .en:
             return true
         }
+    }
+
+    nonisolated public static func invalidateLanguageCache() {
+        LanguageCache.shared.invalidate()
+    }
+
+    nonisolated public static func preheatLanguageCache() {
+        LanguageCache.shared.preheat()
     }
 }
 

@@ -19,6 +19,7 @@ public final class ActionConfigCache: @unchecked Sendable {
     private var favoriteSet: Set<String> = []
     private var cachedMenuLayoutMode: MenuLayoutMode = .flat
     private var cachedCanvasItems: [MenuCanvasItem]? = nil
+    private var cachedDebugLoggingEnabled: Bool = false
     private var configChangedObserver: NSObjectProtocol?
 
     init(storage: SharedStorageManager) {
@@ -45,6 +46,7 @@ public final class ActionConfigCache: @unchecked Sendable {
             self.favoriteSet = Set(storage.favoriteActionIds)
             self.cachedMenuLayoutMode = storage.menuLayoutMode
             self.cachedCanvasItems = storage.getCanvasItems()
+            self.cachedDebugLoggingEnabled = storage.isDebugLoggingEnabled
         }
     }
 
@@ -55,6 +57,7 @@ public final class ActionConfigCache: @unchecked Sendable {
             self.favoriteSet = Set(storage.favoriteActionIds)
             self.cachedMenuLayoutMode = storage.menuLayoutMode
             self.cachedCanvasItems = storage.getCanvasItems()
+            self.cachedDebugLoggingEnabled = storage.isDebugLoggingEnabled
         }
     }
 
@@ -84,5 +87,9 @@ public final class ActionConfigCache: @unchecked Sendable {
     /// 画布项目配置缓存。如果未配置则返回 nil，表示应使用分类/平铺回退。
     public var canvasItems: [MenuCanvasItem]? {
         return queue.sync { cachedCanvasItems }
+    }
+
+    public var isDebugLoggingEnabled: Bool {
+        return queue.sync { cachedDebugLoggingEnabled }
     }
 }

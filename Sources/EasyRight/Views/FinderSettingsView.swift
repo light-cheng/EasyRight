@@ -15,39 +15,39 @@ struct PermissionsSettingsView: View {
 
     var body: some View {
         Form {
-            Section("Finder 扩展") {
+            Section(L10n.tr("Finder 扩展", "Finder Extension")) {
                 ExtensionRegistrationBox()
             }
 
-            Section("右键菜单范围") {
-                Picker("作用范围", selection: Binding(
+            Section(L10n.tr("右键菜单范围", "Context Menu Scope")) {
+                Picker(L10n.tr("作用范围", "Watch Scope"), selection: Binding(
                     get: { watchScope },
                     set: saveWatchScope
                 )) {
-                    Text("所有目录").tag(WatchScope.everywhere)
-                    Text("仅自定义目录").tag(WatchScope.custom)
+                    Text(L10n.tr("所有目录", "Everywhere")).tag(WatchScope.everywhere)
+                    Text(L10n.tr("仅自定义目录", "Custom Directories")).tag(WatchScope.custom)
                 }
                 .pickerStyle(.segmented)
 
-                Toggle("兼容 iCloud、OneDrive 与 CloudStorage", isOn: Binding(
+                Toggle(L10n.tr("兼容 iCloud、OneDrive 与 CloudStorage", "iCloud, OneDrive & CloudStorage Compatibility"), isOn: Binding(
                     get: { shouldEnableiCloudMenu },
                     set: saveCloudCompatibility
                 ))
 
-                LabeledContent("服务快捷动作") {
-                    Text("收藏优先，最多 8 项")
+                LabeledContent(L10n.tr("服务快捷动作", "Services Quick Actions")) {
+                    Text(L10n.tr("收藏优先，最多 8 项", "Favorites first, up to 8 items"))
                         .foregroundStyle(.secondary)
                 }
 
-                LabeledContent("完整动作面板") {
-                    Text("服务 > EasyRight…")
+                LabeledContent(L10n.tr("完整动作面板", "Full Action Palette")) {
+                    Text(L10n.tr("服务 > EasyRight…", "Services > EasyRight…"))
                         .foregroundStyle(.secondary)
                 }
             }
 
-            Section("自定义目录") {
+            Section(L10n.tr("自定义目录", "Custom Directories")) {
                 if watchedDirectoryPaths.isEmpty {
-                    Text("暂无目录")
+                    Text(L10n.tr("暂无目录", "No Directories"))
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(watchedDirectoryPaths, id: \.self) { path in
@@ -65,33 +65,35 @@ struct PermissionsSettingsView: View {
                                 Image(systemName: "trash")
                             }
                             .buttonStyle(.plain)
-                            .help("移除目录")
-                            .accessibilityLabel("移除目录 \(path)")
+                            .help(L10n.tr("移除目录", "Remove Directory"))
+                            .accessibilityLabel("\(L10n.tr("移除目录", "Remove Directory")) \(path)")
                         }
                     }
                 }
 
                 HStack {
                     Button(action: addWatchedDirectory) {
-                        Label("添加目录", systemImage: "plus")
+                        Label(L10n.tr("添加目录", "Add Directory"), systemImage: "plus")
                     }
                     Button(action: resetWatchedDirectories) {
-                        Label("恢复默认", systemImage: "arrow.counterclockwise")
+                        Label(L10n.tr("恢复默认", "Reset Defaults"), systemImage: "arrow.counterclockwise")
                     }
                 }
 
                 if watchScope == .everywhere {
-                    Text("当前使用所有目录，自定义目录列表未启用。")
+                    Text(L10n.tr("当前使用所有目录，自定义目录列表未启用。", "Using Everywhere scope; custom directory list is inactive."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
             .disabled(watchScope == .everywhere)
 
-            Section("文件访问") {
+            Section(L10n.tr("文件访问", "File Access")) {
                 HStack(spacing: 10) {
                     Label(
-                        hasFullDiskAccess ? "完全磁盘访问已授权" : "完全磁盘访问尚未授权",
+                        hasFullDiskAccess
+                            ? L10n.tr("完全磁盘访问已授权", "Full Disk Access Granted")
+                            : L10n.tr("完全磁盘访问尚未授权", "Full Disk Access Not Granted"),
                         systemImage: hasFullDiskAccess
                             ? "checkmark.circle.fill"
                             : "exclamationmark.circle.fill"
@@ -107,24 +109,24 @@ struct PermissionsSettingsView: View {
                             NSWorkspace.shared.open(url)
                         }
                     } label: {
-                        Label("系统设置", systemImage: "gearshape")
+                        Label(L10n.tr("系统设置", "System Settings"), systemImage: "gearshape")
                     }
 
                     Button {
                         refresh(promptOnFullDiskAccessGrant: true)
                     } label: {
-                        Label("重新检测", systemImage: "arrow.clockwise")
+                        Label(L10n.tr("重新检测", "Recheck"), systemImage: "arrow.clockwise")
                     }
                 }
 
                 if shouldShowManualRelaunchFallback {
                     HStack {
-                        Button("重新打开并重启 Finder") {
+                        Button(L10n.tr("重新打开并重启 Finder", "Relaunch App & Restart Finder")) {
                             relaunchAppAndRestartFinderAfterPermissionChange()
                         }
                         .buttonStyle(.borderedProminent)
 
-                        Button("仅重启 Finder") {
+                        Button(L10n.tr("仅重启 Finder", "Restart Finder Only")) {
                             restartFinderAfterPermissionChange()
                         }
                     }
