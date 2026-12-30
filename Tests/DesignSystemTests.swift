@@ -43,7 +43,7 @@ struct DesignSystemTests {
         let vev = VisualEffectView()
         assert(vev.material == .underWindowBackground, "VisualEffectView material default should be .underWindowBackground")
         assert(vev.blendingMode == .behindWindow, "VisualEffectView blendingMode default should be .behindWindow")
-        assert(vev.state == .active, "VisualEffectView state default should be .active")
+        assert(vev.state == .followsWindowActiveState, "VisualEffectView state default should be .followsWindowActiveState")
         
         // 7. MainWindowView Instantiation
         let mainWindow = MainWindowView()
