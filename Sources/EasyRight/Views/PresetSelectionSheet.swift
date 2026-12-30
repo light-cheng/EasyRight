@@ -82,7 +82,7 @@ public struct PresetSelectionSheet: View {
             VisualEffectView(
                 material: .underWindowBackground,
                 blendingMode: .behindWindow,
-                state: .active
+                state: .followsWindowActiveState
             )
         )
     }

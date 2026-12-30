@@ -5,7 +5,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     
     fileprivate static var instance: AppDelegate?
 
-    var window: NSWindow!
+    var window: NSWindow?
     private var folderMonitor: SharedFolderMonitor?
     private var menuBarController: MenuBarController?
 
@@ -64,38 +64,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // 【关键修复】：启动后立刻检查并消费一次可能早已落盘的中介动作，彻底根治冷启动下拉起主程序却丢失首次点击事件的 Bug！
         self.processPendingAction()
         
-        // 4. 创建 SwiftUI Studio 主设置视图并托管在 NSWindow 中
-        let mainWindowView = MainWindowView()
-        
-        window = NSWindow(
-            contentRect: NSRect(
-                x: 0,
-                y: 0,
-                width: DesignTokens.Layout.windowIdealWidth,
-                height: DesignTokens.Layout.windowIdealHeight
-            ),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
-            backing: .buffered,
-            defer: false
-        )
-        window.minSize = NSSize(
-            width: DesignTokens.Layout.windowMinWidth,
-            height: DesignTokens.Layout.windowMinHeight
-        )
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        // 【关键修复】：必须显式禁用全窗口背景移动，否则 AppKit 会将列表项、画布拖拽排序手柄及子菜单的
-        // 拖拽手势（.onDrag）错误拦截为移动整个主窗口，导致用户拖拽动作重排时把窗口拖跑了！
-        // 窗口移动能力由 MainWindowView 顶部工具栏专属的 WindowDragArea 提供。
-        window.isMovableByWindowBackground = false
-        
-        window.delegate = self // 【关键修复】：指定 Window 代理，使 windowShouldClose 方法能被正确触发
-        window.title = "EasyRight"
-        window.center()
-        window.setFrameAutosaveName("MainWindow")
-        window.contentView = NSHostingView(rootView: mainWindowView)
-        window.orderOut(nil) // 【关键体验优化】：确保主设置窗口初始状态绝对不可见
-        
+        // 4. 设置窗口改为按需懒加载：静默后台常驻时不创建 NSWindow 或 SwiftUI 视图树，避免空闲时占用资源。
         // 主程序默认保持安静的菜单栏形态；是否展示设置页由启动来源决定。
         NSApp.setActivationPolicy(.accessory)
         menuBarController = MenuBarController(onOpenSettings: { [weak self] in
@@ -194,8 +163,48 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    private func ensureSettingsWindow() -> NSWindow {
+        if let existing = window {
+            return existing
+        }
+
+        let mainWindowView = MainActor.assumeIsolated {
+            MainWindowView()
+        }
+        let newWindow = NSWindow(
+            contentRect: NSRect(
+                x: 0,
+                y: 0,
+                width: DesignTokens.Layout.windowIdealWidth,
+                height: DesignTokens.Layout.windowIdealHeight
+            ),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        newWindow.minSize = NSSize(
+            width: DesignTokens.Layout.windowMinWidth,
+            height: DesignTokens.Layout.windowMinHeight
+        )
+        newWindow.titlebarAppearsTransparent = true
+        newWindow.titleVisibility = .hidden
+        // 【关键修复】：必须显式禁用全窗口背景移动，否则 AppKit 会将列表项、画布拖拽排序手柄及子菜单的
+        // 拖拽手势（.onDrag）错误拦截为移动整个主窗口，导致用户拖拽动作重排时把窗口拖跑了！
+        // 窗口移动能力由 MainWindowView 顶部工具栏专属的 WindowDragArea 提供。
+        newWindow.isMovableByWindowBackground = false
+        // ARC 下关闭窗口后需手动释放引用，避免 AppKit 自动二次释放导致崩溃。
+        newWindow.isReleasedWhenClosed = false
+        newWindow.delegate = self
+        newWindow.title = "EasyRight"
+        newWindow.center()
+        newWindow.setFrameAutosaveName("MainWindow")
+        newWindow.contentView = NSHostingView(rootView: mainWindowView)
+        self.window = newWindow
+        return newWindow
+    }
+
     private func evaluateLaunchPresentation() {
-        guard !window.isVisible else { return }
+        guard !(window?.isVisible ?? false) else { return }
 
         let context = LaunchPresentationPolicy.context(
             arguments: CommandLine.arguments,
@@ -238,26 +247,39 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
     
     @objc func showSettingsWindow() {
+        let settingsWindow = ensureSettingsWindow()
         // 转换激活策略为 .regular 模式（显示 Dock 图标并置顶）
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
-        if window.isMiniaturized {
-            window.deminiaturize(nil)
+        if settingsWindow.isMiniaturized {
+            settingsWindow.deminiaturize(nil)
         }
-        window.makeKeyAndOrderFront(nil)
+        settingsWindow.makeKeyAndOrderFront(nil)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
     }
     
     // MARK: - NSWindowDelegate (常驻后台静默运行生命周期拦截与激活策略切换)
-    func windowShouldClose(_ sender: NSWindow) -> Bool {
-        // 1. 物理隐藏偏好设置窗口，避免被彻底销毁
-        window.orderOut(nil)
-        
-        // 2. 转换激活策略回 .accessory 模式，移除 Dock 图标常驻后台
+    func windowWillClose(_ notification: Notification) {
+        guard let closingWindow = notification.object as? NSWindow else { return }
+
+        // 关闭窗口前冲刷防抖队列中的画布改动，避免未落盘修改丢失
+        MainActor.assumeIsolated {
+            AppMenuStateCoordinator.shared.flushPendingSave()
+        }
+
+        // 彻底卸载 SwiftUI 视图树并释放窗口资源
+        closingWindow.contentView = nil
+        closingWindow.delegate = nil
+        if window === closingWindow {
+            window = nil
+        }
+
+        // 转换激活策略回 .accessory 模式，移除 Dock 图标常驻后台
         NSApp.setActivationPolicy(.accessory)
-        SharedStorageManager.shared.writeLog("[App] 偏好设置窗口已被关闭，宿主程序自动降级为 .accessory 常驻后台静默运行中...")
-        
-        // 3. 返回 false 拦截窗口的实际销毁与主程序自动退出
-        return false
+        SharedStorageManager.shared.writeLog("[App] 偏好设置窗口已关闭并卸载视图树，宿主程序降级为 .accessory 常驻后台运行")
     }
 
     func windowDidMiniaturize(_ notification: Notification) {

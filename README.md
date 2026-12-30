@@ -94,12 +94,12 @@ flowchart LR
 
 ### GitHub Release
 
-The code, GitHub Release, and Homebrew Cask are all at the **v0.1.2 community build**:
+The code, GitHub Release, and Homebrew Cask are all at the **v0.1.3 community build**:
 
 | Format | Current downloadable artifact |
 | --- | --- |
-| DMG | [EasyRight-v0.1.2-macOS-Universal.dmg](https://github.com/light-cheng/EasyRight/releases/download/v0.1.2/EasyRight-v0.1.2-macOS-Universal.dmg) |
-| ZIP | [EasyRight-v0.1.2-macOS-Universal.zip](https://github.com/light-cheng/EasyRight/releases/download/v0.1.2/EasyRight-v0.1.2-macOS-Universal.zip) |
+| DMG | [EasyRight-v0.1.3-macOS-Universal.dmg](https://github.com/light-cheng/EasyRight/releases/download/v0.1.3/EasyRight-v0.1.3-macOS-Universal.dmg) |
+| ZIP | [EasyRight-v0.1.3-macOS-Universal.zip](https://github.com/light-cheng/EasyRight/releases/download/v0.1.3/EasyRight-v0.1.3-macOS-Universal.zip) |
 
 See [GitHub Releases](https://github.com/light-cheng/EasyRight/releases) for all versions.
 
@@ -138,7 +138,7 @@ brew install --cask light-cheng/easyright/easyright
 > brew install --cask light-cheng/easyright/easyright
 > ```
 
-The current Cask is pinned to an immutable v0.1.2 URL with a real SHA-256. `brew upgrade` advances only after this repository updates the Cask version and checksum; it does not bypass version metadata by following a mutable Latest file.
+The current Cask is pinned to an immutable v0.1.3 URL with a real SHA-256. `brew upgrade` advances only after this repository updates the Cask version and checksum; it does not bypass version metadata by following a mutable Latest file.
 
 Starting with Homebrew 6.0, third-party taps require explicit trust. The fully qualified name above trusts only the `easyright` Cask, not the entire tap, and is the recommended command across old and new Homebrew versions. If a previous short-name install reported an `untrusted tap`, run:
 
@@ -153,7 +153,7 @@ brew install --cask light-cheng/easyright/easyright
 > Homebrew verifies the download SHA-256 and installs the app, but it cannot add a Developer ID signature or Apple notarization. The first launch may still require manual approval in Privacy & Security. Using `--no-quarantine` to bypass that user confirmation is not recommended.
 
 > [!IMPORTANT]
-> The current v0.1.2 community build is Ad-hoc signed and not notarized by Apple. After a Homebrew install on a new Mac, macOS may still block the first launch. First try Control-clicking the app and choosing Open, or use System Settings -> Privacy & Security -> Open Anyway. If the app is confirmed to come from this repository and macOS still blocks it, run:
+> The current v0.1.3 community build is Ad-hoc signed and not notarized by Apple. After a Homebrew install on a new Mac, macOS may still block the first launch. First try Control-clicking the app and choosing Open, or use System Settings -> Privacy & Security -> Open Anyway. If the app is confirmed to come from this repository and macOS still blocks it, run:
 
 ```bash
 sudo /usr/bin/xattr -dr com.apple.quarantine "/Applications/EasyRight.app"
@@ -168,7 +168,7 @@ brew upgrade --cask light-cheng/easyright/easyright
 ```
 
 > [!NOTE]
-> If an upgrade from v1.2.0 reports `pluginkit -r com.easyright.app.extension`, the failure comes from the uninstall script stored by the old Cask, not from v0.1.2 verification. Run this one-time migration: the first command removes only EasyRight's stale Homebrew receipt, and the second overwrites the app with the verified v0.1.2 DMG.
+> If an upgrade from v1.2.0 reports `pluginkit -r com.easyright.app.extension`, the failure comes from the uninstall script stored by the old Cask, not from v0.1.3 verification. Run this one-time migration: the first command removes only EasyRight's stale Homebrew receipt, and the second overwrites the app with the verified v0.1.3 DMG.
 >
 > ```bash
 > rm -rf "$(brew --caskroom)/easyright"
@@ -209,11 +209,11 @@ brew install --cask light-cheng/easyright/easyright
 6. Grant Full Disk Access only when protected-location operations require it.
 7. Choose an action profile, favorites, and menu layout on the **Action Canvas** page.
 
-For a direct v0.1.2 DMG download, compare its SHA-256 with the value published in the Cask:
+For a direct v0.1.3 DMG download, compare its SHA-256 with the value published in the Cask:
 
 ```bash
-shasum -a 256 EasyRight-v0.1.2-macOS-Universal.dmg
-# Expected: e9287849158e7bf333a19b01ddca230043a79c9a15bc0c938149f39b13c4fc3a
+shasum -a 256 EasyRight-v0.1.3-macOS-Universal.dmg
+# Expected: 4482c4faed72f084d4a2c1768894dc3f675ac2bad043fdd05b1899002fcdfc76
 ```
 
 Manual extension registration:
@@ -357,7 +357,7 @@ open "/Applications/EasyRight.app"
 
 - [Changelog](CHANGELOG.md)
 - [AI Agent & Contributor Guide](AGENTS.md)
-- [v0.1.2 Release Notes (中文)](docs/releases/v0.1.2-zh.md)
+- [v0.1.3 Release Notes (中文)](docs/releases/v0.1.3-zh.md)
 
 ## Acknowledgements
 

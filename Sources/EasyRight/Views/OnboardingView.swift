@@ -216,8 +216,6 @@ public struct OnboardingView: View {
     @State private var isFinderExtensionEnabled: Bool = false
     @State private var isCheckingPermissions: Bool = false
 
-    private let pollingTimer = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
-
     @MainActor
     public init(
         coordinator: AppMenuStateCoordinator,
@@ -245,7 +243,7 @@ public struct OnboardingView: View {
             VisualEffectView(
                 material: .underWindowBackground,
                 blendingMode: .behindWindow,
-                state: .active
+                state: .followsWindowActiveState
             )
             .ignoresSafeArea()
 
@@ -312,8 +310,11 @@ public struct OnboardingView: View {
         .onAppear {
             checkPermissionsState()
         }
-        .onReceive(pollingTimer) { _ in
-            if currentStep == .permissions {
+        .task(id: currentStep) {
+            guard currentStep == .permissions else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                guard !Task.isCancelled else { break }
                 checkPermissionsState()
             }
         }

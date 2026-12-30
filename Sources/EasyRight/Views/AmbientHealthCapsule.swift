@@ -11,9 +11,6 @@ public struct AmbientHealthCapsule: View {
 
     @State private var snapshot: RightClickMenuHealthSnapshot?
     @State private var isHovering: Bool = false
-    @State private var isPulsing: Bool = false
-
-    private let timer = Timer.publish(every: 30.0, on: .main, in: .common).autoconnect()
 
     public init(onTap: @escaping () -> Void) {
         self.onTap = onTap
@@ -22,14 +19,12 @@ public struct AmbientHealthCapsule: View {
     public var body: some View {
         Button(action: onTap) {
             HStack(spacing: 6) {
-                // Status indicator dot (with pulsing glow when healthy)
+                // Status indicator dot (static ambient halo when healthy)
                 ZStack {
                     if currentHealthLevel == .healthy {
                         Circle()
-                            .fill(statusColor)
-                            .frame(width: 8, height: 8)
-                            .scaleEffect(isPulsing ? 1.4 : 1.0)
-                            .opacity(isPulsing ? 0.3 : 0.7)
+                            .fill(statusColor.opacity(0.24))
+                            .frame(width: 10, height: 10)
                     }
 
                     Circle()
@@ -71,14 +66,13 @@ public struct AmbientHealthCapsule: View {
             }
         }
         .help(tooltipText)
-        .onAppear {
+        .task {
             refreshHealth()
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
-                isPulsing = true
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
+                guard !Task.isCancelled else { break }
+                refreshHealth()
             }
-        }
-        .onReceive(timer) { _ in
-            refreshHealth()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willBecomeActiveNotification)) { _ in
             refreshHealth()

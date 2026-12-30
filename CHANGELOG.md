@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## v0.1.3 — 2026-12-31
+
+### Idle CPU & WindowServer Redraw Fix
+
+#### Fixed
+- **Lazy Settings Window Creation & Full Teardown on Close (`AppDelegate`)**:
+  - Removed eager `MainWindowView` / `NSWindow` / `NSHostingView` creation during silent background startup so resident menu-bar mode no longer mounts the Studio UI tree or allocates a hidden WindowServer backing surface.
+  - Added on-demand `ensureSettingsWindow()` (with `MainActor.assumeIsolated` initialization and `isReleasedWhenClosed = false`), explicit `applicationShouldTerminateAfterLastWindowClosed` returning `false`, and `windowWillClose` teardown that flushes debounced canvas edits (`AppMenuStateCoordinator.shared.flushPendingSave()`), clears `contentView` and window references, and drops back to `.accessory`.
+- **Removed Unbounded `repeatForever` Animation & Always-Running Timers**:
+  - Removed `isPulsing`, the continuous `repeatForever` glow animation, and the always-on `Timer.publish` from `AmbientHealthCapsule`, replacing them with a static ambient halo and a lifecycle-scoped `.task` refresh loop (30s interval).
+  - Replaced the persistent `pollingTimer` in `OnboardingView` with `.task(id: currentStep)` so the 1.5s permission check loop runs only while `currentStep == .permissions`.
+- **Fixed `NSVisualEffectView` Active State & Redundant Updates**:
+  - Changed `VisualEffectView` default `state` from `.active` to `.followsWindowActiveState` and guarded property mutations in `updateNSView` so SwiftUI updates do not unnecessarily dirty AppKit views.
+  - Updated `AcrylicWindowBackground`, `MainWindowView`, `OnboardingView`, and `PresetSelectionSheet` to `.followsWindowActiveState`, and switched in-window overlays (`LiveMenuMockupView`, `DiagnosticDrawerView`) to `blendingMode: .withinWindow` with `.followsWindowActiveState`.
+  - Updated `Tests/DesignSystemTests.swift` to match the new `VisualEffectView` default state.
+
+---
+
 ## v0.1.2 — 2026-11-29
 
 ### Zero-I/O Hot Path, Settings Restoration & Release Hygiene

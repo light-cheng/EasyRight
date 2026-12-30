@@ -57,8 +57,8 @@ public struct DiagnosticDrawerView: View {
         .background(
             VisualEffectView(
                 material: .popover,
-                blendingMode: .behindWindow,
-                state: .active
+                blendingMode: .withinWindow,
+                state: .followsWindowActiveState
             )
         )
         .overlay(alignment: .leading) {

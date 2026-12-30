@@ -94,12 +94,12 @@ flowchart LR
 
 ### GitHub Release
 
-当前代码、GitHub Release 和 Homebrew Cask 版本均为 **v0.1.2 社区构建**：
+当前代码、GitHub Release 和 Homebrew Cask 版本均为 **v0.1.3 社区构建**：
 
 | 格式 | 当前可下载制品 |
 | --- | --- |
-| DMG | [EasyRight-v0.1.2-macOS-Universal.dmg](https://github.com/light-cheng/EasyRight/releases/download/v0.1.2/EasyRight-v0.1.2-macOS-Universal.dmg) |
-| ZIP | [EasyRight-v0.1.2-macOS-Universal.zip](https://github.com/light-cheng/EasyRight/releases/download/v0.1.2/EasyRight-v0.1.2-macOS-Universal.zip) |
+| DMG | [EasyRight-v0.1.3-macOS-Universal.dmg](https://github.com/light-cheng/EasyRight/releases/download/v0.1.3/EasyRight-v0.1.3-macOS-Universal.dmg) |
+| ZIP | [EasyRight-v0.1.3-macOS-Universal.zip](https://github.com/light-cheng/EasyRight/releases/download/v0.1.3/EasyRight-v0.1.3-macOS-Universal.zip) |
 
 全部版本见 [GitHub Releases](https://github.com/light-cheng/EasyRight/releases)。
 
@@ -138,7 +138,7 @@ brew install --cask light-cheng/easyright/easyright
 > brew install --cask light-cheng/easyright/easyright
 > ```
 
-当前 Cask 固定到 v0.1.2 的不可变 URL，并校验真实 SHA-256。`brew upgrade` 只会在仓库中的 Cask 版本和哈希更新后升级，不会绕过版本元数据追随可变 Latest 文件。
+当前 Cask 固定到 v0.1.3 的不可变 URL，并校验真实 SHA-256。`brew upgrade` 只会在仓库中的 Cask 版本和哈希更新后升级，不会绕过版本元数据追随可变 Latest 文件。
 
 Homebrew 6.0 起，第三方 tap 必须经过显式信任。上面的完整限定名称只信任 `easyright` 这一项，不会扩大到整个 tap，也是新旧 Homebrew 均可使用的推荐安装方式。如果此前使用短名称安装并看到 `untrusted tap`，执行：
 
@@ -153,7 +153,7 @@ brew install --cask light-cheng/easyright/easyright
 > Homebrew 会校验下载包的 SHA-256 并安装 App，但不会为 App 补做 Developer ID 签名或 Apple 公证。首次打开时仍可能需要在“隐私与安全性”中手动允许。不建议使用 `--no-quarantine` 绕过这一次用户确认。
 
 > [!IMPORTANT]
-> 当前 v0.1.2 是 Ad-hoc 签名、未经 Apple 公证的社区构建。新机器通过 Homebrew 安装后，macOS 仍可能阻止首次启动。先尝试 Control 点击 App ->“打开”，或“系统设置 -> 隐私与安全性 -> 仍要打开”。如果确认 App 来自本仓库但系统仍然拦截，执行：
+> 当前 v0.1.3 是 Ad-hoc 签名、未经 Apple 公证的社区构建。新机器通过 Homebrew 安装后，macOS 仍可能阻止首次启动。先尝试 Control 点击 App ->“打开”，或“系统设置 -> 隐私与安全性 -> 仍要打开”。如果确认 App 来自本仓库但系统仍然拦截，执行：
 
 ```bash
 sudo /usr/bin/xattr -dr com.apple.quarantine "/Applications/EasyRight.app"
@@ -168,7 +168,7 @@ brew upgrade --cask light-cheng/easyright/easyright
 ```
 
 > [!NOTE]
-> 从 v1.2.0 升级时，如果 `brew upgrade` 报出 `pluginkit -r com.easyright.app.extension`，这是旧版 Cask 已保存的卸载脚本错误，不是 v0.1.2 制品校验失败。仅需执行一次以下迁移；第一条命令只清除EasyRight的旧 Homebrew 收据，第二条会用已校验的 v0.1.2 DMG 覆盖安装：
+> 从 v1.2.0 升级时，如果 `brew upgrade` 报出 `pluginkit -r com.easyright.app.extension`，这是旧版 Cask 已保存的卸载脚本错误，不是 v0.1.3 制品校验失败。仅需执行一次以下迁移；第一条命令只清除EasyRight的旧 Homebrew 收据，第二条会用已校验的 v0.1.3 DMG 覆盖安装：
 >
 > ```bash
 > rm -rf "$(brew --caskroom)/easyright"
@@ -209,11 +209,11 @@ brew install --cask light-cheng/easyright/easyright
 6. 需要访问受保护目录时，再授予完全磁盘访问。
 7. 在“动作画布”页选择预设、收藏和菜单布局。
 
-直接下载 v0.1.2 DMG 时，可与 Cask 中公开的 SHA-256 比对：
+直接下载 v0.1.3 DMG 时，可与 Cask 中公开的 SHA-256 比对：
 
 ```bash
-shasum -a 256 EasyRight-v0.1.2-macOS-Universal.dmg
-# 期望: e9287849158e7bf333a19b01ddca230043a79c9a15bc0c938149f39b13c4fc3a
+shasum -a 256 EasyRight-v0.1.3-macOS-Universal.dmg
+# 期望: 4482c4faed72f084d4a2c1768894dc3f675ac2bad043fdd05b1899002fcdfc76
 ```
 
 手动注册扩展：
@@ -357,7 +357,7 @@ open "/Applications/EasyRight.app"
 
 - [变更日志](CHANGELOG.md)
 - [AI Agent 与贡献指南](AGENTS.md)
-- [v0.1.2 中文发布说明](docs/releases/v0.1.2-zh.md)
+- [v0.1.3 中文发布说明](docs/releases/v0.1.3-zh.md)
 
 ## 致谢
 

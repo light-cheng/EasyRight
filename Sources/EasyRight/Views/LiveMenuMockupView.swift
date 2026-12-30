@@ -243,8 +243,8 @@ public struct LiveMenuMockupView: View {
                 ZStack {
                     VisualEffectView(
                         material: .popover,
-                        blendingMode: .behindWindow,
-                        state: .active
+                        blendingMode: .withinWindow,
+                        state: .followsWindowActiveState
                     )
                     Color(nsColor: .windowBackgroundColor).opacity(0.85)
                 }
@@ -310,8 +310,8 @@ public struct LiveMenuMockupView: View {
             ZStack {
                 VisualEffectView(
                     material: .popover,
-                    blendingMode: .behindWindow,
-                    state: .active
+                    blendingMode: .withinWindow,
+                    state: .followsWindowActiveState
                 )
                 Color(nsColor: .windowBackgroundColor).opacity(0.88)
             }

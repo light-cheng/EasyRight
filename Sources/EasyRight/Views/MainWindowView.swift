@@ -64,7 +64,7 @@ public struct MainWindowView: View {
             VisualEffectView(
                 material: .underWindowBackground,
                 blendingMode: .behindWindow,
-                state: .active
+                state: .followsWindowActiveState
             )
             .ignoresSafeArea()
 
